@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.pitest)
     jacoco
 }
 
@@ -148,6 +149,40 @@ tasks.jacocoTestCoverageVerification {
     }
 }
 tasks.check { dependsOn(tasks.jacocoTestCoverageVerification) }
+
+// PIT mutates every class of the library in each build and fails below the minimums in gradle.properties. It leaves
+// out GuideTest, which compiles the guide with the classpath and the system property of the test task.
+pitest {
+    pitestVersion.set(libs.versions.pitest.tool)
+    junit5PluginVersion.set(libs.versions.pitest.junit5)
+    targetClasses.set(listOf("de.seuhd.modeldiagramreview.*"))
+    targetTests.set(listOf("de.seuhd.modeldiagramreview.*"))
+    excludedTestClasses.set(listOf("de.seuhd.modeldiagramreview.GuideTest"))
+    jvmArgs.set(listOf("-Djava.awt.headless=true"))
+    // A test may take 3 times its normal time plus 4 seconds before its mutant counts as timed out.
+    timeoutConstInMillis.set(4000)
+    timeoutFactor.set("3".toBigDecimal())
+    outputFormats.set(listOf("HTML", "XML"))
+    timestampedReports.set(false)
+    avoidCallsTo.set(setOf("kotlin.jvm.internal"))
+    // -PpitThreads=<n> sets the number of threads, by default one per processor.
+    threads.set(
+        providers
+            .gradleProperty("pitThreads")
+            .map { it.toInt() }
+            .orElse(Runtime.getRuntime().availableProcessors())
+    )
+    mutationThreshold.set(providers.gradleProperty("mutationThreshold").map { it.toInt() })
+    testStrengthThreshold.set(providers.gradleProperty("testStrengthThreshold").map { it.toInt() })
+}
+
+// The tests run TLC from the pin in mise.toml, and PluginTest reads the version, the manifests, and the skills.
+tasks.pitest {
+    inputs.file(file("mise.toml"))
+    inputs.files("gradle.properties", ".claude-plugin/marketplace.json").withPropertyName("pluginFiles")
+    inputs.dir("plugins").withPropertyName("plugin")
+}
+tasks.check { dependsOn(tasks.pitest) }
 
 tasks.jar {
     manifest {

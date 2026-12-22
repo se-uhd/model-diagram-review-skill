@@ -49,7 +49,7 @@ private fun unescapeDot(label: String): String {
     val out = StringBuilder()
     var i = 0
     while (i < label.length) {
-        if (label[i] == '\\' && i + 1 < label.length) {
+        if (label[i] == '\\') {
             i++
             out.append(if (label[i] == 'n') '\n' else label[i])
         } else {

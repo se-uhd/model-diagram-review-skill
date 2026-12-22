@@ -4,3 +4,8 @@ Notable changes to model-diagram-review. The project uses CalVer (`YYYY-0M`, the
 described in the README. Every release is also a Git tag.
 
 ## [Unreleased]
+
+### Added
+
+- `gradle build` runs PIT over the library, also in CI and in the build of a release, and fails below a mutation score
+  or a test strength of 90%.

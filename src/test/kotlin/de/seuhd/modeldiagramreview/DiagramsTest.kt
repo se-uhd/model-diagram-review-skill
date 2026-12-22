@@ -19,12 +19,13 @@ class DiagramsTest {
     }
 
     @Test
-    fun `renderSvg fails and names the line when PlantUML cannot read the source`() {
+    fun `renderSvg fails with the line and the error of PlantUML when PlantUML cannot read the source`() {
         val titleOnTwoLines = "@startuml\ntitle A\n(B)\nstate Idle\n@enduml\n"
 
         assertThatThrownBy { renderSvg(titleOnTwoLines) }
             .isInstanceOf(IllegalArgumentException::class.java)
             .hasMessageContaining("line 4")
+            .hasMessageContaining("Syntax Error")
     }
 
     @Test

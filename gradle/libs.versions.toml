@@ -15,6 +15,10 @@ ktlint-kotlin = "2.4.10"
 detekt = "2.0.0-alpha.7"
 detekt-kotlin = "2.4.10"
 jacoco = "0.8.16"
+# PIT, its JUnit plugin, and the Gradle plugin by solidsoft, the same versions as in code-slop-skill.
+pitest-tool = "1.30.2"
+pitest-junit5 = "1.2.3"
+pitest-plugin = "1.19.0"
 # The MIT build of PlantUML and the Alloy Analyzer, against which the library compiles. A repository that uses the
 # library declares both itself, so that its build sets their versions (docs/adr/001-library-from-a-release.md).
 plantuml = "1.2026.10"
@@ -37,3 +41,4 @@ kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref =
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-plugin" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
+pitest = { id = "info.solidsoft.pitest", version.ref = "pitest-plugin" }

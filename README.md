@@ -239,8 +239,9 @@ mise install
 gradle build
 ```
 
-`gradle build` compiles with warnings as errors and runs ktlint, detekt, the tests with the TLC of `mise.toml`, and the
-coverage check. The conventions are in [AGENTS.md](AGENTS.md).
+`gradle build` compiles with warnings as errors and runs ktlint, detekt, the tests with the TLC of `mise.toml`, the
+coverage check, and PIT, which fails below a mutation score or a test strength of 90%. The conventions are in
+[AGENTS.md](AGENTS.md).
 
 ## Versioning
 

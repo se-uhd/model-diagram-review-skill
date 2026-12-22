@@ -86,7 +86,6 @@ fun runClassDiagramCommand(args: Array<String>): List<String> {
             valueSigs
                 .split(",")
                 .map { it.trim() }
-                .filter { it.isNotEmpty() }
                 .toSet()
         )
     val files = models.listDirectoryEntries("*.als").sorted()

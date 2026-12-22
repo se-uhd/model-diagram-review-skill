@@ -9,9 +9,12 @@ to its models, and `docs/adr/` holds the decisions.
 
 - `mise install` installs the exact versions of Java, Gradle, and TLC that `mise.toml` pins. A version must never be
   a prefix such as `9.9`.
-- `gradle build` compiles with warnings as errors and runs ktlint, detekt with type resolution, the tests, and the
-  coverage check with the minimums of `gradle.properties`. Run it before every commit. `gradle ktlintFormat` applies
-  the ktlint fixes, and `-PtestForks=<n>` sets the number of test JVMs.
+- `gradle build` compiles with warnings as errors and runs ktlint, detekt with type resolution, the tests, the coverage
+  check, and PIT, the last two with the minimums of `gradle.properties`. Run it before every commit.
+  `gradle ktlintFormat` applies the ktlint fixes, `-PtestForks=<n>` sets the number of test JVMs, and
+  `-PpitThreads=<n>` the number of PIT threads.
+- PIT fails below a mutation score or a test strength of 90%. For a mutant that survives, first delete the code that
+  it shows to be redundant, and then add a test that kills it.
 - The tests run TLC from `TLA2TOOLS` or from the pin in `mise.toml`. `GuideTest` compiles the Kotlin examples of
   `docs/jvm.md` against the library, so an example there must compile. `PluginTest` checks the versions of the
   manifests and the skills, the names and descriptions of the skills, and the `checked-by` entries of the catalog.
@@ -21,7 +24,7 @@ to its models, and `docs/adr/` holds the decisions.
   `GRADLE_USER_HOME=$(mktemp -d) gradle --write-verification-metadata sha256 build copyReleaseJars`, and run
   `gradle build --dependency-verification strict` from another empty Gradle home. Gradle never removes an entry, so
   delete each component that the second run did not download. CI runs the build with strict verification.
-- Never lower a minimum of the coverage check to make a build pass.
+- Never lower a minimum of the coverage check or of PIT to make a build pass.
 
 ## Conventions
 

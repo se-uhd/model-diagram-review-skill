@@ -30,6 +30,19 @@ class TlcConfigTest {
     }
 
     @Test
+    fun `withoutComments keeps the comment marks in a string, also after an escaped quote`() {
+        val config = "A = \"(* a *) \\\" \\* b\" \\* line comment\nB = \"odd\" (* block comment *) C"
+
+        assertThat(withoutComments(config)).isEqualTo("A = \"(* a *) \\\" \\* b\" \nB = \"odd\"  C")
+    }
+
+    @Test
+    fun `withoutComments keeps an unterminated string and a closing mark outside a comment as text`() {
+        assertThat(withoutComments("A = \"b (* c")).isEqualTo("A = \"b (* c")
+        assertThat(withoutComments("A *) B (* C *) D")).isEqualTo("A *) B  D")
+    }
+
+    @Test
     fun `parse refuses a constraint and a temporal property and names each`() {
         assertThatThrownBy { TlcConfig.parse("SPECIFICATION Spec\nCONSTRAINT Bound\nPROPERTY Live\nCONSTRAINT B2") }
             .isInstanceOf(IllegalArgumentException::class.java)
