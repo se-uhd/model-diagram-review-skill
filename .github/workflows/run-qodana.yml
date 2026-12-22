@@ -1,6 +1,5 @@
 # Runs the inspections of IntelliJ IDEA with Qodana and the settings in qodana.yaml on each pull request and on main.
-# Qodana finds problems that detekt has no rule for. The scan reads the project token of Qodana Cloud from the
-# repository secret QODANA_TOKEN.
+# Qodana finds problems that detekt has no rule for.
 name: run qodana
 
 on:
@@ -32,8 +31,6 @@ jobs:
 
       - name: Qodana scan
         uses: JetBrains/qodana-action@aa698739cd4b8204ad53291bea7e16cd75da3c9f # v2026.3.1
-        env:
-          QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
         with:
           # Scan the whole project on a pull request too, so that a change cannot hide a problem that it causes
           # elsewhere.
