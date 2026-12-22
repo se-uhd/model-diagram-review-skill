@@ -67,9 +67,11 @@ scripts/install-skills.sh <project root> .claude/skills .agents/skills
 Each skills folder is a path relative to the project root. Claude Code reads `.claude/skills/`, and Codex and pi read
 `.agents/skills/`. The script copies both skills into each skills folder and the catalog `models.toml` with
 `references.toml` into `.model-diagram-review/rules/` of the project. In each copy, it rewrites the path of the catalog,
-so that the copy finds the catalog of the project from its own folder and names it as such. A skill folder that is copied alone does not find the catalog,
-because the skill reads it at `<skill-dir>/../../rules/models.toml` of the plugin. A second run replaces the copies and
-the catalog, so a run from the checkout of a newer release updates them. The script needs only a POSIX shell and awk.
+so that the copy finds the catalog of the project from its own folder and names it as such. A skill folder that is
+copied alone does not find the catalog, because the skill reads it at `<skill-dir>/../../rules/models.toml` of the
+plugin. A second run replaces the copies of the skills of the checkout and the catalog, so a run from the checkout of a
+newer release updates them. A copy of a skill that a later release renames or removes stays in the skills folder until
+someone deletes it. The script needs only a POSIX shell and awk.
 
 Before it writes a file, the script ends with exit code 2 for a skills folder with `..` or an absolute path, for a
 symbolic link on the way from the project root to a skills folder or to `.model-diagram-review/rules/`, and for a skills

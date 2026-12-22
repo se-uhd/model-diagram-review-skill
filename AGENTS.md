@@ -1,9 +1,10 @@
 # AGENTS.md
 
 Maintainer guidance for model-diagram-review. The repository holds the plugin `plugins/model-diagram-review/` with the
-skills `write-statecharts` and `write-domain-model` and the catalog `rules/models.toml`, and the JVM library
-`model-diagram-review` in `src/`. The README describes both, `docs/jvm.md` shows how an application connects its code
-to its models, and `docs/adr/` holds the decisions.
+skills `write-statecharts` and `write-domain-model` and the catalog `rules/models.toml`, the JVM library
+`model-diagram-review` in `src/`, and the script `scripts/install-skills.sh`, which installs the skills in a project
+without a plugin system. The README describes them, `docs/jvm.md` shows how an application connects its code to
+its models, and `docs/adr/` holds the decisions.
 
 ## Build
 
