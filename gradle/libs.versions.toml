@@ -3,7 +3,7 @@
 # The Java major of the toolchain and of the class files in the jar. A repository runs the jar on its own JVM, so it
 # needs this Java or a later one. mise.toml pins the same major.
 java = "25"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 junit = "6.1.3"
 assertj = "3.27.7"
 # `ktlint-plugin` is the version of the ktlint Gradle plugin by jlleitschuh, and `ktlint-tool` is the version of ktlint
