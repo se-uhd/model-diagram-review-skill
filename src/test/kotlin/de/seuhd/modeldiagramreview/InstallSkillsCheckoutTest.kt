@@ -1,17 +1,21 @@
 package de.seuhd.modeldiagramreview
 
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createFile
+import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
  * Runs `scripts/install-skills.sh` from a copy of the checkout, so that a run that reaches the plugin folder changes
- * only the copy, and so that the skills can have CRLF line ends, as in a checkout with core.autocrlf=true.
+ * only the copy, and so that the skills can have CRLF line ends, as in a checkout with core.autocrlf=true. The test of
+ * the letter case runs only where the temporary folder is case-insensitive, such as on macOS by default.
  */
 class InstallSkillsCheckoutTest {
     private val root = Path.of(System.getProperty("user.dir"))
@@ -33,6 +37,26 @@ class InstallSkillsCheckoutTest {
             ).map { it.code }
 
         assertThat(codes).containsExactly(INSTALL_USAGE_ERROR, INSTALL_USAGE_ERROR, INSTALL_USAGE_ERROR)
+        assertThat(filesBelow(dir)).isEqualTo(before)
+    }
+
+    @Test
+    fun `a path that names the plugin folder in another letter case fails before any write`(
+        @TempDir dir: Path
+    ) {
+        dir.resolve("probe").createFile()
+        assumeTrue(dir.resolve("PROBE").exists(), "The temporary folder is case-sensitive.")
+        val checkout = checkout(dir.resolve("checkout"))
+        val script = checkout.resolve(SCRIPT)
+        val before = filesBelow(dir)
+
+        val codes =
+            listOf(
+                installSkills(script, checkout, listOf("Plugins/model-diagram-review/skills")),
+                installSkills(script, dir.resolve("CHECKOUT"), listOf("plugins/model-diagram-review/skills"))
+            ).map { it.code }
+
+        assertThat(codes).containsExactly(INSTALL_USAGE_ERROR, INSTALL_USAGE_ERROR)
         assertThat(filesBelow(dir)).isEqualTo(before)
     }
 

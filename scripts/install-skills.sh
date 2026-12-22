@@ -67,16 +67,24 @@ check_way() {
     done
 }
 
-# Fails when the folder $1 below the project root is the plugin folder of this checkout, lies in it, or holds it.
+# Fails when the folder $1 below the project root is the plugin folder of this checkout, lies in it, or holds it. The
+# test -ef compares the folders themselves rather than their paths, so a path that names a folder in another letter
+# case on a case-insensitive file system also counts.
 check_plugin() {
     relative=$(normalized "$1")
     target=$project${relative:+/$relative}
-    case $target/ in
-        "$plugin"/*) fail "$1 is or lies in the plugin folder $plugin, so the script writes nothing" ;;
-    esac
-    case $plugin/ in
-        "$target"/*) fail "$1 holds the plugin folder $plugin, so the script writes nothing" ;;
-    esac
+    ancestor=$target
+    while :; do
+        [ ! "$ancestor" -ef "$plugin" ] || fail "$1 is or lies in the plugin folder $plugin, so the script writes nothing"
+        [ "$ancestor" != / ] || break
+        ancestor=$(dirname -- "$ancestor")
+    done
+    ancestor=$plugin
+    while :; do
+        [ ! "$ancestor" -ef "$target" ] || fail "$1 holds the plugin folder $plugin, so the script writes nothing"
+        [ "$ancestor" != / ] || break
+        ancestor=$(dirname -- "$ancestor")
+    done
 }
 
 for folder in "$@"; do
