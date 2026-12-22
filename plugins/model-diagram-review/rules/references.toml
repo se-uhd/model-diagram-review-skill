@@ -1,0 +1,27 @@
+# The sources of the rule IDs of models.toml, in the format of the references of code-slop-skill: the citation, the URL,
+# the date on which the URL was read, and the sentences of the source that use the term.
+
+[[reference]]
+id = "lamport-specifying-systems"
+citation = "Leslie Lamport. Specifying Systems: The TLA+ Language and Tools for Hardware and Software Engineers. Addison-Wesley, 2002. Section 3.1."
+url = "https://lamport.azurewebsites.net/tla/book-02-08-08.pdf"
+fetched = "2026-12-19"
+quotes = ["An invariant Inv of a specification Spec is a state predicate such that Spec ⇒ □Inv is a theorem."]
+
+[[reference]]
+id = "harel-statecharts"
+citation = "David Harel. Statecharts in the Making: A Personal Account. Communications of the ACM 52(3), March 2009."
+url = "https://www.weizmann.ac.il/math/harel/sites/math.harel/files/users/user56/Statecharts.History.CACM_.pdf"
+fetched = "2026-12-19"
+quotes = [
+  "Besides a host of secondary constructs, the two main ideas in statecharts—hierarchy and orthogonality—can be intermixed on all levels (see the figure).",
+]
+
+[[reference]]
+id = "utting-model-based-testing"
+citation = "Mark Utting, Alexander Pretschner, and Bruno Legeard. A taxonomy of model-based testing approaches. Software Testing, Verification and Reliability 22(5), 2012."
+url = "https://hdl.handle.net/10289/6393"
+fetched = "2026-12-19"
+quotes = [
+  "Model-based testing (MBT) relies on models of a system under test and/or its environment to derive test cases for the system.",
+]

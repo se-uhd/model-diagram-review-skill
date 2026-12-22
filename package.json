@@ -1,0 +1,12 @@
+{
+  "name": "model-diagram-review",
+  "private": true,
+  "description": "Model the flows and the stored classes of an app in TLA+ and Alloy, and draw them as statecharts and class diagrams.",
+  "license": "MIT",
+  "homepage": "https://github.com/se-uhd/model-diagram-review-skill",
+  "repository": "https://github.com/se-uhd/model-diagram-review-skill",
+  "keywords": ["pi-package", "agent-skills"],
+  "pi": {
+    "skills": ["./plugins/model-diagram-review/skills"]
+  }
+}

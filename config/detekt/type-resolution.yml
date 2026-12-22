@@ -1,0 +1,19 @@
+# The rules that detekt applies with type resolution in detektMain and detektTest. Each rule matches an inspection of
+# IntelliJ and reports nothing without type resolution.
+style:
+  active: true
+  OptionalUnit:
+    active: true
+  UnnecessaryFullyQualifiedName:
+    active: true
+  UnusedImport:
+    active: true
+  VarCouldBeVal:
+    active: true
+    ignoreLateinitVar: true
+standard-library:
+  active: true
+  UnnecessaryLet:
+    active: true
+  UseOrEmpty:
+    active: true

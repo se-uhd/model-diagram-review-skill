@@ -1,0 +1,19 @@
+# The rules that differ from the defaults of detekt, the same as in code-slop-skill.
+style:
+  active: true
+  # The limit of 120 characters holds for the lines of strings as well. With excludeRawStrings, detekt leaves out every
+  # line inside a string, and so does ktlint.
+  MaxLineLength:
+    active: true
+    excludeRawStrings: false
+  # A raw string holds a line break or a tab only as a literal one, so the rule reports the one-line fixtures that the
+  # tests write with \n and \t.
+  StringShouldBeRawString:
+    active: false
+  UseIfInsteadOfWhen:
+    active: true
+  ForbiddenComment:
+    active: true
+    comments:
+      - value: 'TODO:|FIXME:|STOPSHIP:'
+        reason: 'Fix it in this change or open a GitHub issue.'

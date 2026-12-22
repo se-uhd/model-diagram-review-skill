@@ -1,0 +1,41 @@
+# Builds, tests, and checks every change: gradle build runs the compiler, ktlint, detekt, the tests with TLC, and the
+# coverage check, with strict dependency verification.
+name: run build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the build of its previous push. Each push to main keeps its build.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  run-build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A pull request installs the tools from scratch, because it could otherwise restore a cache that an earlier run
+      # of its own merge ref wrote. A push to main restores and writes the cache of main.
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          cache: ${{ github.event_name != 'pull_request' }}
+
+      - name: Build, test, and check
+        run: gradle build --dependency-verification strict
+
+      - name: Keep the reports of a failed build
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: build/reports/

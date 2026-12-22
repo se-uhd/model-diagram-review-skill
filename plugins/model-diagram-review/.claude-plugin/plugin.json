@@ -1,0 +1,12 @@
+{
+  "name": "model-diagram-review",
+  "version": "2026-12",
+  "description": "The skill write-statecharts models a flow of an app in TLA+, checks its rules with TLC, and draws it as a PlantUML statechart. The skill write-domain-model models the stored classes of an app in Alloy, checks the model against the code, and draws it as a PlantUML class diagram. The JVM library model-diagram-review writes and checks the diagrams in a build.",
+  "homepage": "https://github.com/se-uhd/model-diagram-review-skill",
+  "repository": "https://github.com/se-uhd/model-diagram-review-skill",
+  "license": "MIT",
+  "author": {
+    "name": "Software Engineering Group, Heidelberg University",
+    "url": "https://github.com/se-uhd"
+  }
+}
