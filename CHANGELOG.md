@@ -9,3 +9,5 @@ described in the README. Every release is also a Git tag.
 
 - `gradle build` runs PIT over the library, also in CI and in the build of a release, and fails below a mutation score
   or a test strength of 90%.
+- Dependabot proposes the new releases of the GitHub Actions and the Gradle dependencies once a week, each at least 7
+  days after its publication.
