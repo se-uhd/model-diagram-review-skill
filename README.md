@@ -1,7 +1,8 @@
 # model-diagram-review
 
-Agent Skills and a JVM library that model a flow of an app in TLA+ and its stored classes in Alloy, check the models,
-and draw them as statecharts and class diagrams for a stakeholder to review. The library and the skills come from
+Agent skills that support reviews by writing TLA+ and Alloy models from the code, testing the code against the models,
+and generating statecharts and class diagrams from them. A JVM library runs TLC and the Alloy Analyzer and generates
+the diagrams with PlantUML. The library and the skills come from
 [code-slop-skill](https://github.com/se-uhd/code-slop-skill), which shipped them until 2026-12_rev5.
 
 ## Contents

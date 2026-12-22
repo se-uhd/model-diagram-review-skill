@@ -1,6 +1,6 @@
 {
   "name": "model-diagram-review",
-  "description": "Agent Skills that model a flow of an app in TLA+ and its stored classes in Alloy, check the models, and draw them as statecharts and class diagrams for a stakeholder to review.",
+  "description": "Agent skills that support reviews by writing TLA+ and Alloy models from the code, testing the code against the models, and generating statecharts and class diagrams from them.",
   "owner": {
     "name": "Software Engineering Group, Heidelberg University",
     "url": "https://github.com/se-uhd"
@@ -9,7 +9,7 @@
     {
       "name": "model-diagram-review",
       "source": "./plugins/model-diagram-review",
-      "description": "The skill write-statecharts models a flow of an app in TLA+, checks its rules with TLC, and draws it as a PlantUML statechart. The skill write-domain-model models the stored classes of an app in Alloy, checks the model against the code, and draws it as a PlantUML class diagram. The JVM library model-diagram-review writes and checks the diagrams in a build.",
+      "description": "Agent skills that support reviews by writing TLA+ and Alloy models from the code, testing the code against the models, and generating statecharts and class diagrams from them.",
       "version": "2026-12",
       "homepage": "https://github.com/se-uhd/model-diagram-review-skill",
       "license": "MIT"
