@@ -18,6 +18,8 @@ to its models, and `docs/adr/` holds the decisions.
 - The tests run TLC from `TLA2TOOLS` or from the pin in `mise.toml`. `GuideTest` compiles the Kotlin examples of
   `docs/jvm.md` against the library, so an example there must compile. `PluginTest` checks the versions of the
   manifests and the skills, the names and descriptions of the skills, and the `checked-by` entries of the catalog.
+  `InstallSkillsTest` runs `scripts/install-skills.sh` on a temporary project, so a new path that a skill reads in the
+  plugin needs a rewrite in the script.
 - Never run `gradle --stop`, and never end a process that you did not start, because all agents on a machine share
   the Gradle daemons in `~/.gradle`.
 - After you change a dependency or a plugin, write `gradle/verification-metadata.xml` from an empty Gradle home with

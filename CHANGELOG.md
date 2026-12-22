@@ -14,3 +14,6 @@ described in the README. Every release is also a Git tag.
 - CI checks the workflows and the Dependabot configuration with actionlint, shellcheck, and zizmor before the build.
 - Qodana runs the inspections of IntelliJ IDEA on each pull request and on `main`, with a token from the repository
   secret `QODANA_TOKEN`.
+- `scripts/install-skills.sh <project root> <skills folder>...` installs both skills in a project without a plugin
+  system, such as a course repository, with the catalog in `.model-diagram-review/rules/` and the path of the catalog
+  in each copy rewritten.

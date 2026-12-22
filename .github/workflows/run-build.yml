@@ -1,5 +1,6 @@
 # Builds, tests, and checks every change: gradle build runs the compiler, ktlint, detekt, the tests with TLC, the
-# coverage check, and PIT, with strict dependency verification. A step before the build checks the workflows.
+# coverage check, and PIT, with strict dependency verification. A step before the build checks the workflows and the
+# scripts.
 name: run build
 
 on:
@@ -34,14 +35,16 @@ jobs:
       # zizmor checks the security of the workflows and of the Dependabot configuration online with the token of the
       # run. It also finds a pin to a commit that is not in the repository of the action or that does not match the
       # release in its comment. The pedantic persona shows every finding, including those that the default persona
-      # hides, so each finding is either fixed or ignored in place with a reason.
-      - name: Check the workflows
+      # hides, so each finding is either fixed or ignored in place with a reason. shellcheck also checks the scripts in
+      # scripts/.
+      - name: Check the workflows and the scripts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           command -v shellcheck >/dev/null || { echo "::error::shellcheck is missing, so actionlint skips the shell"; exit 1; }
           actionlint
           zizmor --persona pedantic .github/
+          shellcheck scripts/*.sh
 
       - name: Build, test, and check
         run: gradle build --dependency-verification strict

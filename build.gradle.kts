@@ -107,9 +107,11 @@ tasks.test {
     inputs.file(file("mise.toml"))
     inputs.file(guide)
     systemProperty("guide", guide.absolutePath)
-    // PluginTest reads the version, the manifests, the skills, and the catalog.
+    // PluginTest reads the version, the manifests, the skills, and the catalog, and InstallSkillsTest runs
+    // scripts/install-skills.sh.
     inputs.files("gradle.properties", ".claude-plugin/marketplace.json").withPropertyName("pluginFiles")
     inputs.dir("plugins").withPropertyName("plugin")
+    inputs.dir("scripts").withPropertyName("scripts")
 }
 
 tasks.jacocoTestReport {
@@ -176,11 +178,13 @@ pitest {
     testStrengthThreshold.set(providers.gradleProperty("testStrengthThreshold").map { it.toInt() })
 }
 
-// The tests run TLC from the pin in mise.toml, and PluginTest reads the version, the manifests, and the skills.
+// The tests run TLC from the pin in mise.toml, PluginTest reads the version, the manifests, and the skills, and
+// InstallSkillsTest runs scripts/install-skills.sh.
 tasks.pitest {
     inputs.file(file("mise.toml"))
     inputs.files("gradle.properties", ".claude-plugin/marketplace.json").withPropertyName("pluginFiles")
     inputs.dir("plugins").withPropertyName("plugin")
+    inputs.dir("scripts").withPropertyName("scripts")
 }
 tasks.check { dependsOn(tasks.pitest) }
 

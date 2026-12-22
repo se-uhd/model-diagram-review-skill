@@ -14,6 +14,7 @@ and draw them as statecharts and class diagrams for a stakeholder to review. The
 - The library `model-diagram-review`, a jar that runs TLC and the Alloy Analyzer and draws statecharts and class
   diagrams with PlantUML, so that a JVM build follows the rules of the catalog (below).
 - [docs/jvm.md](docs/jvm.md), which shows how the test of a JVM application finds the code for each part of a model.
+- The script `scripts/install-skills.sh`, which installs the skills in a project without a plugin system (below).
 
 ## Install the plugin
 
@@ -40,6 +41,22 @@ pi install git:github.com/se-uhd/model-diagram-review-skill@<tag>
 The skills read the paths of the models from `model-diagram-review.toml`, `.model-diagram-review.toml`, or
 `config/model-diagram-review.toml`, and a table `[rules.<rule ID>]` with `enabled = false` and a `reason` turns a rule
 of the catalog off. Each skill lists its keys and their defaults.
+
+### Without a plugin system
+
+A project without a plugin system, such as a course repository, gets the skills from the script
+`scripts/install-skills.sh` of a checkout of this repository at a release tag:
+
+```sh
+scripts/install-skills.sh <project root> .claude/skills .agents/skills
+```
+
+Each skills folder is a path relative to the project root. Claude Code reads `.claude/skills/`, and Codex and pi read
+`.agents/skills/`. The script copies both skills into each skills folder and the catalog `models.toml` with
+`references.toml` into `.model-diagram-review/rules/` of the project. In each copy, it rewrites the path of the catalog,
+so that the copy finds the catalog from its own folder. A skill folder that is copied alone does not find the catalog,
+because the skill reads it at `<skill-dir>/../../rules/models.toml` of the plugin. A second run replaces the copies and
+the catalog, so a run from the checkout of a newer release updates them. The script needs only a POSIX shell and awk.
 
 ## Library
 
