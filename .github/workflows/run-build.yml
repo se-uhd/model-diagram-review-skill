@@ -27,7 +27,7 @@ jobs:
 
       # A pull request installs the tools from scratch, because it could otherwise restore a cache that an earlier run
       # of its own merge ref wrote. A push to main restores and writes the cache of main.
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           cache: ${{ github.event_name != 'pull_request' }}
 
