@@ -2,6 +2,11 @@
 # Each tool is pinned to an exact version, so that every machine and CI build with the same tools.
 java = 'temurin-25.0.5.1+2.0.LTS'
 gradle = '9.9.3'
+# actionlint and zizmor check the workflows and the Dependabot configuration in .github/ in CI, and actionlint runs
+# shellcheck on each `run:` script. The versions are those of code-slop-skill.
+actionlint = '1.7.12'
+zizmor = '1.33.1'
+shellcheck = '0.12.0'
 # TLC, the TLA+ model checker, which the tests of the library run. mise checks the jar against the checksum, and
 # tla2tools() of the library finds it through this pin.
 "http:tla2tools" = { version = "1.8.0", url = "https://github.com/tlaplus/tlaplus/releases/download/v{{ version }}/tla2tools.jar", checksum = "sha256:b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7" }

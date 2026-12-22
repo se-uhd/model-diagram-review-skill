@@ -240,8 +240,9 @@ gradle build
 ```
 
 `gradle build` compiles with warnings as errors and runs ktlint, detekt, the tests with the TLC of `mise.toml`, the
-coverage check, and PIT, which fails below a mutation score or a test strength of 90%. The conventions are in
-[AGENTS.md](AGENTS.md).
+coverage check, and PIT, which fails below a mutation score or a test strength of 90%. Before the build, CI checks the
+workflows and the Dependabot configuration with actionlint, shellcheck, and zizmor, in the versions that `mise.toml`
+pins. The conventions are in [AGENTS.md](AGENTS.md).
 
 ## Versioning
 

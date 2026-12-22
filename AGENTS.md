@@ -25,6 +25,9 @@ to its models, and `docs/adr/` holds the decisions.
   `gradle build --dependency-verification strict` from another empty Gradle home. Gradle never removes an entry, so
   delete each component that the second run did not download. CI runs the build with strict verification.
 - Never lower a minimum of the coverage check or of PIT to make a build pass.
+- After you change a workflow or `.github/dependabot.yml`, run `actionlint` and `zizmor --persona pedantic .github/`,
+  as CI does. Pin each action to a full commit SHA with its release in a trailing `# vX.Y.Z` comment, and fix each
+  finding or ignore it in place with a reason.
 
 ## Conventions
 
