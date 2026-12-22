@@ -61,8 +61,8 @@ push.
 3. Commit these files as `chore(release): <version>`, tag the commit with the version, and push `main` and the tag.
 4. `.github/workflows/publish-release.yml` checks that the tag equals the version in `gradle.properties`, runs
    `gradle build` with strict dependency verification, attests the build provenance of the jar, and publishes the jar
-   with its `.sha256` file and the section of the version in `CHANGELOG.md` as the release notes. It fails when the
-   version already has a release, because a published release never changes.
+   with its `.sha256` file and the section of the version in `CHANGELOG.md` as the release notes. It fails before the
+   attestation when the version already has a release, because a published release never changes.
 5. Compare the `.sha256` file of the release with the checksum of `gradle clean copyReleaseJars` on the release
    commit, and check the provenance with `gh attestation verify <jar> --repo se-uhd/model-diagram-review-skill`. The
    jar is reproducible, so a difference means that the build depends on the machine.

@@ -4,8 +4,8 @@
 # The job `build-jar` runs the whole build, with third-party Gradle plugins, test libraries, and TLC, and gets only a
 # read-only token. The job `publish-release` runs no code from the repository or its dependencies. It checks the
 # checksum of the jar that `build-jar` passed on, attests its build provenance, and is the only job with
-# `contents: write`. A version is published once: When a release for the tag exists, `publish-release` fails instead of
-# replacing an asset, also on a re-run.
+# `contents: write`. A version is published once: When a release for the tag exists, `publish-release` fails before it
+# attests the jar or replaces an asset, also on a re-run.
 name: publish release
 
 on:
@@ -91,13 +91,7 @@ jobs:
           [ "$count" -eq 2 ] || { echo "::error::unexpected files: $(find . -mindepth 1 -maxdepth 1)"; exit 1; }
           sha256sum --check --strict ./*.sha256
 
-      # A consumer checks with `gh attestation verify <jar> --repo se-uhd/model-diagram-review-skill` that this workflow
-      # built the jar from the tagged commit.
-      - name: Attest the build provenance of the jar
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: release/assets/*.jar
-
+      # The check comes before the attestation, so that a re-run for a published version attests no other jar.
       - name: Refuse a version that already has a release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,6 +100,13 @@ jobs:
             echo "::error::$GITHUB_REF_NAME has a release. A version is published once. Tag a new revision instead."
             exit 1
           fi
+
+      # A consumer checks with `gh attestation verify <jar> --repo se-uhd/model-diagram-review-skill` that this workflow
+      # built the jar from the tagged commit.
+      - name: Attest the build provenance of the jar
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/assets/*.jar
 
       - name: Publish the release
         env:
