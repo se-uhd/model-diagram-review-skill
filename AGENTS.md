@@ -27,7 +27,8 @@ to its models, and `docs/adr/` holds the decisions.
 - Never lower a minimum of the coverage check or of PIT to make a build pass.
 - After you change a workflow or `.github/dependabot.yml`, run `actionlint` and `zizmor --persona pedantic .github/`,
   as CI does. Pin each action to a full commit SHA with its release in a trailing `# vX.Y.Z` comment, and fix each
-  finding or ignore it in place with a reason.
+  finding or ignore it in place with a reason. `qodana.yaml` names the linter of the release of qodana-action that
+  `run-qodana.yml` pins, so update both together.
 
 ## Conventions
 

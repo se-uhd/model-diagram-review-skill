@@ -91,13 +91,17 @@ fun runStatechartCommand(
             charts,
             known
         ).map { formatRow(CHART_WITHOUT_VIEW, "The chart belongs to no model with a view.", it) }
-    return appendAdvice(problems.flatMap { it.outdated }, settings.advice) +
-        problems.flatMap { it.broken } +
-        appendAdvice(
-            problems.flatMap { it.unchecked },
-            "Restore the INVARIANT, or delete the sentence when the stakeholder no longer needs the rule."
-        ) +
-        appendAdvice(withoutView, "Delete the chart, or add a view for its model.")
+    return buildList {
+        addAll(appendAdvice(problems.flatMap { it.outdated }, settings.advice))
+        addAll(problems.flatMap { it.broken })
+        addAll(
+            appendAdvice(
+                problems.flatMap { it.unchecked },
+                "Restore the INVARIANT, or delete the sentence when the stakeholder no longer needs the rule."
+            )
+        )
+        addAll(appendAdvice(withoutView, "Delete the chart, or add a view for its model."))
+    }
 }
 
 private fun process(

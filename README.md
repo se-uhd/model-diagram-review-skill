@@ -244,6 +244,12 @@ coverage check, and PIT, which fails below a mutation score or a test strength o
 workflows and the Dependabot configuration with actionlint, shellcheck, and zizmor, in the versions that `mise.toml`
 pins. The conventions are in [AGENTS.md](AGENTS.md).
 
+The workflow `.github/workflows/run-qodana.yml` runs the inspections of IntelliJ IDEA with Qodana and the settings of
+`qodana.yaml` on each pull request and on `main`, and it fails at the first problem. It reads the project token of
+Qodana Cloud from the repository secret `QODANA_TOKEN`, which the maintainer adds in the settings of the repository
+under Secrets and variables, Actions. Qodana reads the Gradle version from `gradle/wrapper/gradle-wrapper.properties`,
+which names the version of `mise.toml`.
+
 ## Versioning
 
 The project uses CalVer: `YYYY-0M` for the first release of a month, then `YYYY-0M_rev1`, `YYYY-0M_rev2`, and so on.

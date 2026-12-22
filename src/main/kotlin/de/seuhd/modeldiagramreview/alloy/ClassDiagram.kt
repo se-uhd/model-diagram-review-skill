@@ -141,12 +141,16 @@ private fun writeOrCheck(
         unknownDiagrams(diagrams, files.keys).map {
             formatRow(CLASS_DIAGRAM_WITHOUT_MODEL, "The class diagram belongs to no Alloy model in $models.", it)
         }
-    return appendAdvice(
-        broken,
-        "Run the `check` command of each assert in the Alloy Analyzer to see its counterexample."
-    ) +
-        appendAdvice(stale, arguments.writeInstruction(WRITE)) +
-        appendAdvice(unknown, "Delete the class diagram, or restore its model.")
+    return buildList {
+        addAll(
+            appendAdvice(
+                broken,
+                "Run the `check` command of each assert in the Alloy Analyzer to see its counterexample."
+            )
+        )
+        addAll(appendAdvice(stale, arguments.writeInstruction(WRITE)))
+        addAll(appendAdvice(unknown, "Delete the class diagram, or restore its model."))
+    }
 }
 
 private class ClassDiagram(

@@ -18,7 +18,7 @@ class FinishTest {
     @Test
     fun `fails at the time limit and kills a process that does not end, together with its child`() {
         val pids = work.resolve("pids")
-        val shell = ProcessBuilder("sh", "-c", "echo \$\$ > \"\$PIDS\"; sleep 600 & echo \$! >> \"\$PIDS\"; wait")
+        val shell = ProcessBuilder("sh", "-c", $$"echo $$ > \"$PIDS\"; sleep 600 & echo $! >> \"$PIDS\"; wait")
         shell.environment()["PIDS"] = pids.toString()
 
         assertThatThrownBy { shell.finish(1) }.isInstanceOf(IllegalStateException::class.java)

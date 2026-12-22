@@ -12,3 +12,5 @@ described in the README. Every release is also a Git tag.
 - Dependabot proposes the new releases of the GitHub Actions and the Gradle dependencies once a week, each at least 7
   days after its publication.
 - CI checks the workflows and the Dependabot configuration with actionlint, shellcheck, and zizmor before the build.
+- Qodana runs the inspections of IntelliJ IDEA on each pull request and on `main`, with a token from the repository
+  secret `QODANA_TOKEN`.
