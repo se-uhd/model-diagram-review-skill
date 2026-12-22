@@ -20,8 +20,9 @@ model-diagram-review, also on [GitHub][catalog]. This skill applies them with Al
 ## Settings and files
 
 The file `model-diagram-review.toml` (or `.model-diagram-review.toml` or `config/model-diagram-review.toml`) sets each
-path with the keys below. For a key that the file does not set, use the files that the repository already has. For a
-new model, propose the default to the user, and record the path in the file when the user chooses another one.
+path with one of the keys below, at the top level of the file before any `[rules.<rule ID>]` table. For a key that the
+file does not set, use the files that the repository already has. For a new model, propose the default to the user,
+and record the path in the file when the user chooses another one.
 
 | Key | Default | Content |
 | --- | --- | --- |

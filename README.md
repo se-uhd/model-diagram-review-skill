@@ -39,8 +39,21 @@ pi install git:github.com/se-uhd/model-diagram-review-skill@<tag>
 ```
 
 The skills read the paths of the models from `model-diagram-review.toml`, `.model-diagram-review.toml`, or
-`config/model-diagram-review.toml`, and a table `[rules.<rule ID>]` with `enabled = false` and a `reason` turns a rule
-of the catalog off. Each skill lists its keys and their defaults.
+`config/model-diagram-review.toml`. The key of each path, such as `tla` or `statecharts`, is a plain key at the top
+level of the file before any table, not a key of a table `[models]` as in `code-slop.toml` of code-slop-skill until
+2026-12_rev5. Each skill lists its keys and their defaults. A table `[rules.<rule ID>]` with `enabled = false` and a
+`reason` turns a rule of the catalog off with all its variations:
+
+```toml
+tla = "models/tla"
+statecharts = "docs/statecharts"
+alloy = "models/alloy"
+class-diagrams = "docs/class-diagrams"
+
+[rules.model-based-testing]
+enabled = false
+reason = "The project has no replay test or conformance test yet."
+```
 
 ### Without a plugin system
 
