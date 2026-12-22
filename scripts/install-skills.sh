@@ -5,11 +5,22 @@
 # relative to the folder of the copy, and it wraps a paragraph again when the longer path makes one of its lines longer
 # than 120 characters. A second run replaces the copies and the catalog.
 #
+# Before it writes a file, the script refuses a skills folder with `..` or an absolute path, a symbolic link on the way
+# from the project root to a skills folder or to the catalog, and a skills folder or catalog that is, lies in, or holds
+# the plugin folder of this checkout. A link on the way would let `rm -rf` and the copies reach folders outside the
+# project, and the path of the catalog in a copy would not resolve along the real folders. A link at a copy itself is
+# safe, because `rm -rf` removes only the link.
+#
 # Usage: scripts/install-skills.sh <project root> <skills folder>...
 #
 # Each skills folder is a path relative to the project root, such as .claude/skills for Claude Code or .agents/skills
 # for Codex and pi.
 set -eu
+
+fail() {
+    echo "$0: $*" >&2
+    exit 2
+}
 
 usage() {
     echo "usage: $0 <project root> <skills folder>..." >&2
@@ -18,20 +29,66 @@ usage() {
 }
 
 [ "$#" -ge 2 ] || usage
-plugin=$(cd "$(dirname "$0")/../plugins/model-diagram-review" && pwd)
-[ -d "$1" ] || { echo "$0: the project root $1 is not a folder" >&2; exit 2; }
-project=$(cd "$1" && pwd)
+# An exported CDPATH would make cd print the folder, and the command substitution would capture it.
+plugin=$(CDPATH='' cd -- "$(dirname -- "$0")/../plugins/model-diagram-review" && pwd -P)
+[ -d "$1" ] || fail "the project root $1 is not a folder"
+project=$(CDPATH='' cd -- "$1" && pwd -P)
 shift
 catalog=.model-diagram-review/rules
 
-# A skills folder must stay below the project root, so that the relative path of the catalog in a copy resolves.
+# Prints the path $1 without empty parts and `.` parts, such as .claude/skills for ./.claude//skills/.
+normalized() {
+    out=
+    rest=$1/
+    while [ -n "$rest" ]; do
+        part=${rest%%/*}
+        rest=${rest#*/}
+        case $part in
+            "" | .) ;;
+            *) out=${out:+$out/}$part ;;
+        esac
+    done
+    printf '%s\n' "$out"
+}
+
+# Fails when a part of the path $1 below the project root is a symbolic link or exists as a file.
+check_way() {
+    way=$project
+    rest=$1/
+    while [ -n "$rest" ]; do
+        part=${rest%%/*}
+        rest=${rest#*/}
+        case $part in
+            "" | .) continue ;;
+        esac
+        way=$way/$part
+        [ ! -L "$way" ] || fail "$way is a symbolic link on the way to $1, so the script writes nothing"
+        [ ! -e "$way" ] || [ -d "$way" ] || fail "$way is not a folder"
+    done
+}
+
+# Fails when the folder $1 below the project root is the plugin folder of this checkout, lies in it, or holds it.
+check_plugin() {
+    relative=$(normalized "$1")
+    target=$project${relative:+/$relative}
+    case $target/ in
+        "$plugin"/*) fail "$1 is or lies in the plugin folder $plugin, so the script writes nothing" ;;
+    esac
+    case $plugin/ in
+        "$target"/*) fail "$1 holds the plugin folder $plugin, so the script writes nothing" ;;
+    esac
+}
+
 for folder in "$@"; do
     case /$folder/ in
-        //* | */../*)
-            echo "$0: the skills folder '$folder' is not a relative path without '..'" >&2
-            exit 2
-            ;;
+        //* | */../*) fail "the skills folder '$folder' is not a relative path without '..'" ;;
     esac
+done
+check_way "$catalog"
+check_plugin "$catalog"
+for folder in "$@"; do
+    check_way "$folder"
+    check_plugin "$folder"
 done
 
 # Prints the path from a skill in the skills folder $1 to the project root, such as ../../.. for .claude/skills.

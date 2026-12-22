@@ -71,6 +71,12 @@ so that the copy finds the catalog from its own folder. A skill folder that is c
 because the skill reads it at `<skill-dir>/../../rules/models.toml` of the plugin. A second run replaces the copies and
 the catalog, so a run from the checkout of a newer release updates them. The script needs only a POSIX shell and awk.
 
+Before it writes a file, the script ends with exit code 2 for a skills folder with `..` or an absolute path, for a
+symbolic link on the way from the project root to a skills folder or to `.model-diagram-review/rules/`, and for a skills
+folder or catalog folder that is, lies in, or holds the plugin folder of the checkout. A link on the way would let the
+script delete and write files outside the project, and the path of the catalog in a copy would not resolve along the
+real folders. A link at a copy itself is no problem, because the script replaces the link and leaves its target alone.
+
 ## Library
 
 A Gradle build runs the commands of the library as tasks, and any other build runs them with `java -cp` (below). A
