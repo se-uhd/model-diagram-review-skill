@@ -14,9 +14,9 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * Runs `scripts/install-skills.sh` on a temporary project: each copy of a skill finds the catalog from its own folder
- * and keeps the words of the skill, and a second run replaces the copies. A skills folder outside the project and a
- * symbolic link on the way to a skills folder or to the catalog fail before the script writes a file.
+ * Runs `scripts/install-skills.sh` on a temporary project: each copy of a skill finds the catalog of the project from
+ * its own folder and keeps the other words of the skill, and a second run replaces the copies. A skills folder outside
+ * the project and a symbolic link on the way to a skills folder or to the catalog fail before the script writes a file.
  */
 class InstallSkillsTest {
     private val root = Path.of(System.getProperty("user.dir"))
@@ -24,7 +24,7 @@ class InstallSkillsTest {
     private val script = root.resolve("scripts/install-skills.sh")
 
     @Test
-    fun `each copy of a skill finds the catalog from its own folder and keeps the words of the skill`(
+    fun `each copy of a skill names the catalog of the project at a path that resolves from its own folder`(
         @TempDir project: Path
     ) {
         val ended = installSkills(script, project, FOLDERS)
@@ -38,7 +38,8 @@ class InstallSkillsTest {
                 assertThat(file).isRegularFile().startsWith(project)
                 assertThat(file).hasSameTextualContentAs(plugin.resolve("rules").resolve(file.name))
             }
-            assertThat(words(text)).isEqualTo(words(source))
+            assertThat(text).doesNotContain("of the plugin")
+            assertThat(words(text)).isEqualTo(words(source.replace(OF_THE_PLUGIN, "$1 of the project")))
             assertThat(text.lines() - source.lines().toSet()).allSatisfy {
                 assertThat(it).hasSizeLessThanOrEqualTo(MAX_LINE)
             }
@@ -158,5 +159,6 @@ class InstallSkillsTest {
         const val MAX_LINE = 120
         val FOLDERS = listOf(".claude/skills", "course skills")
         val SKILL_DIR_PATH = Regex("""<skill-dir>/([^`\s]+)""")
+        val OF_THE_PLUGIN = Regex("""(<skill-dir>/[^`\s]+`)\s+of\s+the\s+plugin\s+model-diagram-review""")
     }
 }

@@ -2,8 +2,8 @@
 # Installs the skills write-statecharts and write-domain-model in a project without a plugin system, such as a course
 # repository. The script copies both skills into each skills folder and the catalog of the rules, which the skills
 # read, into the folder .model-diagram-review/rules of the project. In each copy, it rewrites the path of the catalog
-# relative to the folder of the copy, and it wraps a paragraph again when the longer path makes one of its lines longer
-# than 120 characters. A second run replaces the copies and the catalog.
+# relative to the folder of the copy, and it wraps each paragraph with the path again at 120 characters. A second run
+# replaces the copies and the catalog.
 #
 # Before it writes a file, the script refuses a skills folder with `..` or an absolute path, a symbolic link on the way
 # from the project root to a skills folder or to the catalog, and a skills folder or catalog that is, lies in, or holds
@@ -106,28 +106,34 @@ to_root() {
     printf '%s\n' "$path"
 }
 
-# Writes the SKILL.md $1 to $2 with the path of the catalog $3. A paragraph, a run of lines outside the front matter
-# and a code block that are neither blank nor a heading, a list item, a table row, a quote, or a link reference
-# definition, is wrapped again at 120 characters when a line of it grows longer. A word that would start a block, such
-# as a lone `-`, never starts a line.
+# Writes the SKILL.md $1 to $2 with the path of the catalog $3, and with "of the project" instead of "of the plugin
+# model-diagram-review" right after the path. A paragraph, a run of lines outside the front matter and a code block
+# that are neither blank nor a heading, a list item, a table row, a quote, or a link reference definition, is wrapped
+# again at 120 characters when it holds the path. A word that would start a block, such as a lone `-`, never starts a
+# line.
 copy_skill() {
     awk -v from='<skill-dir>/../../rules/' -v to="$3" '
-        function replaced(line,   out, at) {
+        function replaced(text,   out, at, tick) {
             out = ""
-            while ((at = index(line, from)) > 0) {
-                out = out substr(line, 1, at - 1) to
-                line = substr(line, at + length(from))
+            while ((at = index(text, from)) > 0) {
+                out = out substr(text, 1, at - 1) to
+                text = substr(text, at + length(from))
+                tick = index(text, "`")
+                if (tick > 0 && substr(text, tick, length(plugin)) == plugin) {
+                    out = out substr(text, 1, tick - 1) project
+                    text = substr(text, tick + length(plugin))
+                }
             }
-            return out line
+            return out text
         }
         function flush(   i, text, count, words, line) {
             if (lines == 0) return
-            if (!long) {
+            text = paragraph[1]
+            for (i = 2; i <= lines; i++) text = text " " paragraph[i]
+            if (!index(text, from)) {
                 for (i = 1; i <= lines; i++) print paragraph[i]
             } else {
-                text = paragraph[1]
-                for (i = 2; i <= lines; i++) text = text " " paragraph[i]
-                count = split(text, words, " ")
+                count = split(replaced(text), words, " ")
                 line = words[1]
                 for (i = 2; i <= count; i++) {
                     if (length(line) + 1 + length(words[i]) > 120 && words[i] !~ /^([-*+]|#+|[0-9]+[.)]|>.*)$/) {
@@ -140,7 +146,10 @@ copy_skill() {
                 print line
             }
             lines = 0
-            long = 0
+        }
+        BEGIN {
+            plugin = "` of the plugin model-diagram-review"
+            project = "` of the project"
         }
         NR == 1 && $0 == "---" { front = 1; print; next }
         front { if ($0 == "---") front = 0; print replaced($0); next }
@@ -150,11 +159,7 @@ copy_skill() {
             print replaced($0)
             next
         }
-        {
-            line = replaced($0)
-            paragraph[++lines] = line
-            if (length(line) > 120) long = 1
-        }
+        { paragraph[++lines] = $0 }
         END { flush() }
     ' "$1" >"$2"
 }
