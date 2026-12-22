@@ -110,7 +110,7 @@ to_root() {
 # model-diagram-review" right after the path. A paragraph, a run of lines outside the front matter and a code block
 # that are neither blank nor a heading, a list item, a table row, a quote, or a link reference definition, is wrapped
 # again at 120 characters when it holds the path. A word that would start a block, such as a lone `-`, never starts a
-# line.
+# line. The copy has LF line ends, also from a checkout with CRLF line ends.
 copy_skill() {
     awk -v from='<skill-dir>/../../rules/' -v to="$3" '
         function replaced(text,   out, at, tick) {
@@ -151,6 +151,7 @@ copy_skill() {
             plugin = "` of the plugin model-diagram-review"
             project = "` of the project"
         }
+        { sub(/\r$/, "") }
         NR == 1 && $0 == "---" { front = 1; print; next }
         front { if ($0 == "---") front = 0; print replaced($0); next }
         /^```/ { flush(); fenced = !fenced; print; next }
