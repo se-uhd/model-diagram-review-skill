@@ -104,7 +104,7 @@ tasks.test {
     // External: https://openjdk.org/jeps/498 JDK 25 warns when the Kotlin compiler of GuideTest calls
     // sun.misc.Unsafe, and a forked test JVM does not inherit the flags of the Gradle daemon.
     jvmArgs("-Djava.awt.headless=true", "--sun-misc-unsafe-memory-access=allow", "--enable-native-access=ALL-UNNAMED")
-    inputs.file(file("mise.toml"))
+    inputs.file(file(".config/model-diagram-review/mise.toml"))
     inputs.file(guide)
     systemProperty("guide", guide.absolutePath)
     // PluginTest reads the version, the manifests, the skills, and the catalog, and InstallSkillsTest runs
@@ -178,10 +178,10 @@ pitest {
     testStrengthThreshold.set(providers.gradleProperty("testStrengthThreshold").map { it.toInt() })
 }
 
-// The tests run TLC from the pin in mise.toml, PluginTest reads the version, the manifests, and the skills, and
-// InstallSkillsTest runs scripts/install-skills.sh.
+// The tests run TLC from the pin in .config/model-diagram-review/mise.toml, PluginTest reads the version, the
+// manifests, and the skills, and InstallSkillsTest runs scripts/install-skills.sh.
 tasks.pitest {
-    inputs.file(file("mise.toml"))
+    inputs.file(file(".config/model-diagram-review/mise.toml"))
     inputs.files("gradle.properties", ".claude-plugin/marketplace.json").withPropertyName("pluginFiles")
     inputs.dir("plugins").withPropertyName("plugin")
     inputs.dir("scripts").withPropertyName("scripts")

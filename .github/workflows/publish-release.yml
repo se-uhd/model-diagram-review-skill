@@ -34,6 +34,7 @@ jobs:
       # A release installs the tools from scratch, so that a cache that another workflow wrote cannot change the jar.
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
+          working_directory: .config/model-diagram-review # the tools of both mise files
           cache: false
 
       - name: Check that the tag matches the build version

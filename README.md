@@ -277,14 +277,14 @@ TLA2TOOLS=/path/to/tla2tools.jar java -cp "$CLASSPATH:target/classes" <the main 
 The build needs only [mise](https://mise.jdx.dev):
 
 ```sh
-mise install
+mise -C .config/model-diagram-review install
 gradle build
 ```
 
-`gradle build` compiles with warnings as errors and runs ktlint, detekt, the tests with the TLC of `mise.toml`, the
-coverage check, and PIT, which fails below a mutation score or a test strength of 90%. Before the build, CI checks the
-workflows and the Dependabot configuration with actionlint, shellcheck, and zizmor, in the versions that `mise.toml`
-pins. The conventions are in [AGENTS.md](AGENTS.md).
+`gradle build` compiles with warnings as errors and runs ktlint, detekt, the tests with the TLC of
+`.config/model-diagram-review/mise.toml`, the coverage check, and PIT, which fails below a mutation score or a test
+strength of 90%. Before the build, CI checks the workflows and the Dependabot configuration with actionlint, shellcheck,
+and zizmor, in the versions that `mise.toml` pins. The conventions are in [AGENTS.md](AGENTS.md).
 
 The workflow `.github/workflows/run-qodana.yml` runs the inspections of IntelliJ IDEA with Qodana and the settings of
 `qodana.yaml` on each pull request and on `main`, and it fails at the first problem. The scan needs no token. Qodana

@@ -29,6 +29,7 @@ jobs:
       # of its own merge ref wrote. A push to main restores and writes the cache of main.
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
+          working_directory: .config/model-diagram-review # the tools of both mise files
           cache: ${{ github.event_name != 'pull_request' }}
 
       # actionlint checks the syntax of the workflows and, with the shellcheck of mise.toml, the shell of each `run:`.

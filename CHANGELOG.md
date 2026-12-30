@@ -5,6 +5,13 @@ described in the README. Every release is also a Git tag.
 
 ## [Unreleased]
 
+### Fixed
+
+- Claude Code can add the plugin, and pi can update it, where mise provides Git. Before, each Git call in the clone
+  failed because of the pin of TLC in the `mise.toml`. The pin is now in `.config/model-diagram-review/mise.toml`.
+- A build from a fresh clone can install TLC again. The TLA+ project replaced the jar of its release v1.8.0, so its
+  checksum no longer matched the pin. The pin now names the copy of the jar in a release of code-slop-skill.
+
 ## [2026-12] - 2026-12-22
 
 The first release of model-diagram-review holds the library, the two skills, and the catalog, which code-slop-skill

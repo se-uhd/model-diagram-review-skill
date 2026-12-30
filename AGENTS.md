@@ -8,19 +8,22 @@ its models, and `docs/adr/` holds the decisions.
 
 ## Build
 
-- `mise install` installs the exact versions of Java, Gradle, and TLC that `mise.toml` pins. A version must never be
-  a prefix such as `9.9`.
+- `mise -C .config/model-diagram-review install` installs the exact versions of Java and Gradle that `mise.toml` pins,
+  and TLC, which `.config/model-diagram-review/mise.toml` pins. A version must never be a prefix such as `9.9`.
+- The `mise.toml` at the root must hold only tools with a plain version. With a URL, a hook, or a variable in it, mise
+  refuses the file until someone trusts it. Where mise provides Git, each Git call in such a clone then fails, and
+  Claude Code and pi cannot update the plugin.
 - `gradle build` compiles with warnings as errors and runs ktlint, detekt with type resolution, the tests, the coverage
   check, and PIT, the last two with the minimums of `gradle.properties`. Run it before every commit.
   `gradle ktlintFormat` applies the ktlint fixes, `-PtestForks=<n>` sets the number of test JVMs, and
   `-PpitThreads=<n>` the number of PIT threads.
 - PIT fails below a mutation score or a test strength of 90%. For a mutant that survives, first delete the code that
   it shows to be redundant, and then add a test that kills it.
-- The tests run TLC from `TLA2TOOLS` or from the pin in `mise.toml`. `GuideTest` compiles the Kotlin examples of
-  `docs/jvm.md` against the library, so an example there must compile. `PluginTest` checks the versions of the
-  manifests and the skills, the names and descriptions of the skills, and the `checked-by` entries of the catalog.
-  `InstallSkillsTest` runs `scripts/install-skills.sh` on a temporary project, so a new path that a skill reads in the
-  plugin needs a rewrite in the script.
+- The tests run TLC from `TLA2TOOLS` or from the pin in `.config/model-diagram-review/mise.toml`. `GuideTest` compiles
+  the Kotlin examples of `docs/jvm.md` against the library, so an example there must compile. `PluginTest` checks the
+  versions of the manifests and the skills, the names and descriptions of the skills, and the `checked-by` entries of
+  the catalog. `InstallSkillsTest` runs `scripts/install-skills.sh` on a temporary project, so a new path that a skill
+  reads in the plugin needs a rewrite in the script.
 - Never run `gradle --stop`, and never end a process that you did not start, because all agents on a machine share
   the Gradle daemons in `~/.gradle`.
 - After you change a dependency or a plugin, write `gradle/verification-metadata.xml` from an empty Gradle home with

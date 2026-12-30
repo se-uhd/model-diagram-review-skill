@@ -1,0 +1,9 @@
+# TLC has a URL, so mise loads it only from a trusted file. mise does not read this file at the root of the repository,
+# so Claude Code and pi can update the plugin in a clone that nobody trusted. The command
+# `mise -C .config/model-diagram-review install` trusts the clone and installs TLC and the tools of the mise.toml at
+# the root.
+[tools]
+# TLC, the TLA+ model checker, which the tests of the library run. mise checks the jar against the checksum. The URL
+# names a copy of the jar of TLA+ 1.8.0 in a release of code-slop-skill, because the TLA+ project replaces the jar of
+# its release v1.8.0 at each commit to master.
+"http:tla2tools" = { version = "1.8.0-8650790", url = "https://github.com/se-uhd/code-slop-skill/releases/download/tla2tools-{{ version }}/tla2tools.jar", checksum = "sha256:146093074e502bcb04763af8c32bb70d29f7ce7bc1a0f1107b139725385dcf89" }

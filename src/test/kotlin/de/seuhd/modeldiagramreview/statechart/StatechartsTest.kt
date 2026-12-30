@@ -56,7 +56,7 @@ class StatechartsTest {
     ): List<String> {
         val paths = listOf("tla", "charts", "work").map { dir.resolve(it).toString() }
         return runStatechartCommand(arrayOf(command, *paths.toTypedArray(), *options), mapOf("Counter" to view)) {
-            Tlc(javaCommand(), tla2tools())
+            Tlc(javaCommand(), tla2tools(System.getenv(), Path.of(".config/model-diagram-review").toAbsolutePath()))
         }
     }
 
