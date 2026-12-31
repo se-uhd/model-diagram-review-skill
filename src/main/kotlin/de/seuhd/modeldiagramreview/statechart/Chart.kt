@@ -6,29 +6,27 @@ package de.seuhd.modeldiagramreview.statechart
  * @property title the title of the chart
  * @property states the states, in the order of a breadth-first search from the initial states
  * @property initial the paths of the initial states
- * @property arrows the arrows between two different states
- * @property inside the labels of the steps that stay in one chart state and that the chart does not draw, by state path
- * @property hidden the actions of the steps that the view hides
- * @property panels the titles of the panels, or an empty list for a chart without panels
+ * @property arrows the transitions, also from a state to itself
+ * @property hidden the actions of the steps that the view hides and that stay in one state
+ * @property hiddenChanges the actions of the steps that the view hides and that lead to another state
  */
 class Chart(
     val title: String,
     val states: List<ChartState>,
     val initial: List<List<String>>,
     val arrows: List<Arrow>,
-    val inside: Map<List<String>, Set<String>>,
     val hidden: Set<String>,
-    val panels: List<String> = emptyList()
+    val hiddenChanges: Set<String>
 )
 
 /**
- * Builds the chart of [graph] with the labels of [view] and marks the states that break a rule. When the view has
- * panels, each arrow goes to the panel that lists its action.
+ * Builds the chart of [graph] with the labels of [view] and marks the states that break a rule.
  *
  * @param view the labels of the states and the steps
  * @param graph the state graph of the model
  * @param broken the broken rules
  * @return the chart
+ * @throws IllegalArgumentException if a trigger leads to several states without a different guard or branch for each
  */
 fun buildChart(
     view: ChartView,
@@ -36,46 +34,46 @@ fun buildChart(
     broken: List<BrokenRule>
 ): Chart {
     val pathOf = graph.states.mapValues { (_, state) -> view.state(state) }
-    val labels = linkedMapOf<Triple<List<String>, List<String>, String?>, MutableSet<String>>()
+    val unordered = linkedSetOf<Arrow>()
     val hidden = sortedSetOf<String>()
+    val hiddenChanges = sortedSetOf<String>()
     for ((source, target, action) in graph.steps) {
         val label = view.step(action, graph.states.getValue(source), graph.states.getValue(target))
         val from = pathOf.getValue(source)
         val to = pathOf.getValue(target)
         when {
-            label == null -> hidden += action
-            from == to -> labels.getOrPut(Triple(from, to, null)) { sortedSetOf() } += label
-            else -> labels.getOrPut(Triple(from, to, panelOf(view, action))) { sortedSetOf() } += label
+            label != null -> unordered += Arrow(from, to, label)
+            from == to -> hidden += action
+            else -> hiddenChanges += action
         }
     }
+    requireGuards(unordered)
     val initial = graph.initial.map { pathOf.getValue(it) }.distinct()
-    val edges = labels.keys.filter { it.first != it.second }.map { it.first to it.second }
-    val order = searchOrder(initial, edges, pathOf.values.distinct())
+    val order = searchOrder(initial, unordered.map { it.from to it.to }.distinct(), pathOf.values.distinct())
     val arrows =
-        labels
-            .filterKeys { it.first != it.second }
-            .map { (key, stepLabels) -> Arrow(key.first, key.second, stepLabels.toList(), key.third) }
-            .sortedWith(compareBy({ order.indexOf(it.from) }, { order.indexOf(it.to) }))
-    val inside =
-        labels.filterKeys { it.first == it.second }.map { (key, stepLabels) ->
-            key.first to stepLabels.toSet()
-        }
-    val states = order.map { chartState(it, graph, pathOf, broken) }
-    return Chart(view.title, states, initial, arrows, inside.toMap(), hidden, view.panels.keys.toList())
+        unordered.sortedWith(compareBy({ order.indexOf(it.from) }, { order.indexOf(it.to) }, { it.label.toString() }))
+    return Chart(
+        view.title,
+        order.map { chartState(it, graph, pathOf, broken) },
+        initial,
+        arrows,
+        hidden,
+        hiddenChanges
+    )
 }
 
-private fun panelOf(
-    view: ChartView,
-    action: String
-): String? {
-    if (view.panels.isEmpty()) return null
-    val panels = view.panels.filterValues { action in it }.keys
-    require(panels.size == 1) {
-        "The action $action has an arrow, which requires exactly one panel of the view to list it, but " +
-            "${panels.size} do."
+private fun requireGuards(arrows: Collection<Arrow>) {
+    for ((source, transitions) in arrows.groupBy { it.from to it.label.trigger }) {
+        val branches = transitions.groupBy({ it.label.guard }, { it.label.branch })
+        require(areDistinct(branches.keys.toList()) && branches.values.all(::areDistinct)) {
+            "The trigger ${source.second} leads from the state ${source.first} to several states, which requires a " +
+                "different guard or branch for each: ${transitions.joinToString { "${it.label} to ${it.to}" }}."
+        }
     }
-    return panels.single()
 }
+
+private fun areDistinct(conditions: List<String?>) =
+    conditions.size == 1 || (null !in conditions && conditions.distinct().size == conditions.size)
 
 private fun chartState(
     path: List<String>,

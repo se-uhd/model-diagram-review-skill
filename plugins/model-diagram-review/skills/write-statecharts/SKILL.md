@@ -9,9 +9,9 @@ metadata:
 
 # Statechart
 
-A statechart shows one flow of an app as states and steps, labeled in the words of the person who judges the behavior:
-the stakeholder of a requirement, a student, or a reviewer. TLC checks the rules of the flow in every state of a TLA+
-model, and the chart marks the states in which a rule breaks. The principles are the rules in
+A statechart shows one flow of an app as states and transitions in the notation of UML, with the terms of the person
+who judges the behavior: the stakeholder of a requirement, a student, or a reviewer. TLC checks the rules of the flow
+in every state of a TLA+ model, and the chart marks the states in which a rule breaks. The principles are the rules in
 `<skill-dir>/../../rules/models.toml` of the plugin model-diagram-review, also on [GitHub][catalog], except the
 variations of `model-based-testing` for the classes and the value rules of a structure model. This skill applies them
 with TLA+, TLC, and PlantUML.
@@ -29,15 +29,15 @@ and record the path in the file when the user chooses another one.
 | --- | --- | --- |
 | `readme` | the existing README of the models, else `models/README.md` | the models, the commands that check them, and what they leave out |
 | `tla` | the folder of the existing `.tla` files, else `models/tla` | `<Model>.tla`, the TLA+ module, and `<Model>.cfg`, its constants and INVARIANTS |
-| `views` | the folder of the existing views | `<Model>View`, the words of the chart |
-| `statecharts` | the folder of the existing charts, else `docs/statecharts` | `<Model>.puml` and `<Model>.svg`, the chart |
+| `views` | the folder of the existing views | `<Chart>View`, the labels of the chart, which has the name of its model unless the model has several |
+| `statecharts` | the folder of the existing charts, else `docs/statecharts` | `<Chart>.puml` and `<Chart>.svg`, the chart |
 | `reports` | a folder that Git ignores, such as the build output of the repository | `<Model>/report.txt`, the report, next to the output of each run of TLC |
 
 A table `[rules.<rule ID>]` of the file with `enabled = false` and a `reason` turns a rule of the catalog off, and the
 skill then skips the rule with all its variations.
 
 Read the `readme` file first. It lists each model with the requirements that it covers, the commands of the
-repository, the replay tests, and what the models leave out. The repository lists the views of all models with a chart
+repository, the replay tests, and what the models leave out. The repository lists the views of all charts
 in one place, such as a map `VIEWS` in the `main` function of the models on the JVM.
 
 ## Run
@@ -48,16 +48,15 @@ runs the commands `write-statecharts <tla> <statecharts> <reports>` and
 ([`README.md`](https://github.com/se-uhd/model-diagram-review-skill/blob/main/README.md) of the library):
 
 - A Gradle build runs them as tasks, such as `gradle writeStatecharts` and `gradle checkStatecharts`.
-- Another build runs it with `java -cp`, with the jars of the library, PlantUML, the Kotlin standard library, and the
-  classes of the views on the classpath.
+- Another build runs it with `java -cp`, with the jars of the library, PlantUML, ELK, the Kotlin standard library, and
+  the classes of the views on the classpath.
 - The environment variable `TLA2TOOLS` holds the path of the TLC jar. Without it, the library uses the jar that mise
   pins as `http:tla2tools`.
 
-`write-statecharts` checks each model and writes the chart of each model that has a view. `check-statecharts` fails
+`write-statecharts` checks each model that has a view and writes the chart of each view. `check-statecharts` fails
 when a rule breaks, or when a view has a sentence for a rule that the configuration does not check. It also fails when
-a chart differs from its model, or when a chart has no model with a view (`invariant`, `statechart`).
-Commit the `.puml` and the `.svg` together with the model. PlantUML lays out the chart with Smetana, its port of
-Graphviz dot, so the build does not need Graphviz.
+a chart differs from its model, or when a chart has no view (`invariant`, `statechart`). Commit the `.puml` and the
+`.svg` together with the model.
 
 Without the library, run TLC by hand to write the state graph:
 
@@ -65,8 +64,8 @@ Without the library, run TLC by hand to write the state graph:
 java -cp tla2tools.jar tlc2.TLC -config <Model>.cfg -dump dot,actionlabels <reports>/<Model>.dot <Model>.tla
 ```
 
-Then write the PlantUML chart from the state graph in the words of the view, and render it with PlantUML. Tell the
-user that no check compares the chart with the model (`statechart`).
+Then write the PlantUML chart from the state graph with the labels that a view would give (below), and render it with
+PlantUML. Tell the user that no check compares the chart with the model (`statechart`).
 
 ## Write the model
 
@@ -88,35 +87,46 @@ user that no check compares the chart with the model (`statechart`).
 
 ## Write the view
 
-The view labels the chart in the words of its reader (`statechart`). On the JVM, a view must implement
-`ChartView` of the library `model-diagram-review`.
+The view labels the chart in the notation of UML and the terms of its reader (`statechart`). On the JVM, a view must
+implement `ChartView` of the library `model-diagram-review`.
 
-- `state()` maps a model state to its label, after the labels of its parent states, such as
-  `listOf("The order is paid", "A customer can cancel the order")`. A label must name the property that defines the
-  state in the terms of `GLOSSARY.md`, not in the names of variables. Model states with the same label become one
-  chart state.
+- `state()` maps a model state to the names of its composite states and its own name, such as
+  `listOf("order is paid", "customer can cancel")`. A name must be the property that defines the state, short and in
+  lower case, in the terms of `GLOSSARY.md` and not in the names of variables. Model states with the same names become
+  one chart state.
 - `title` must name the flow and its requirements in the words of the stakeholder, such as "Order of a customer (FR-2,
   FR-5)". The caption names the TLA+ model as the source of the chart. A reader then knows that TLC derived every
   state and step, and that a test checks the model against the code.
-- `step()` maps a step to the label of its arrow, or returns null to hide the step. A label must name the actor in the
-  third person, such as "a customer cancels an order" or "a clerk refunds an order". The reader of the chart is a
-  stakeholder or a reviewer, not an actor in the model, so a label must never contain "you". A label must use "a
-  customer", not "the customer", because no label refers to a customer that the reader already knows.
+- `step()` maps a step to a `TransitionLabel` with a trigger and, where needed, a guard and a branch, or returns null to
+  hide the step. The trigger must be one of these:
+  - the call of an operation, always with parentheses, such as `cancel()`;
+  - `when` and a condition that becomes true, such as `when payment is overdue`;
+  - `after` and a duration, such as `after 5 min`.
+- When a trigger leads from one chart state to several, each of these steps needs a different branch, such as
+  `TransitionLabel("cancel()", branch = "order is paid")`, and one of them can have the branch `else`. The chart then
+  draws a choice, a diamond with one transition for each branch. The command fails when two such steps have the same
+  branch or one has none. UML tests a branch after the trigger, so the view reads it from the state after the step.
+- When the app refuses a request in some model states of a chart state and accepts it in others, the accepted step needs
+  a guard, such as `TransitionLabel("book()", guard = "seats are left")`. UML tests a guard before the transition, so
+  the view reads it from the state before the step. Without the guard, the chart says that the app always accepts the
+  request.
+- A guard or a branch must name the thing whose property it tests, such as `most recent payment in refund period` in
+  place of `in refund period`.
+- A step that stays in one chart state becomes a transition from the state to itself. Hide a step that changes nothing
+  for the reader, such as a refused request, because UML discards an event without an enabled transition. The report
+  lists the hidden steps, and the caption says when a hidden step leads to another state.
 - `rules` maps each INVARIANT to the sentence that the stakeholder accepted.
-- `panels` splits the chart into panels side by side, such as one for the steps of a customer and one for the steps of
-  a clerk. Each panel draws every state, and the arrows of the actions that it lists. The command fails unless the
-  action of each arrow is in exactly one panel. Use panels when the steps of one actor connect almost all states and
-  hide the flow of another actor.
+- `model` names the TLA+ model of a chart that has another name than its model. When the steps of one actor hide the
+  flow of another, give each actor a chart. The views of both charts then name the same model, and each hides the steps
+  of the other actor.
 - A chart that the stakeholder cannot take in at once is hard to review. Merge states that behave the same for the
   stakeholder, and keep two states apart when they break different rules.
-- A step that stays in one chart state has no arrow. The report lists such steps, and a finer label of the state makes
-  them visible.
 
 ## Read the report
 
 - TLC reports only the first rule that a state breaks, so the command checks each rule in a separate run, after a run
   that writes the complete state graph. A state of the graph without an outgoing step breaks the rule `NoDeadlock`.
-  For each rule, the report gives the shortest path to a state that breaks the rule, in the words of the chart.
+  For each rule, the report gives the shortest path to a state that breaks the rule, with the labels of the chart.
 - Red marks a chart state in which every model state breaks a rule, and orange a chart state in which only some do.
   The legend lists the rules.
 - The run that writes the state graph does not check the rules, so the chart also contains the states that follow a

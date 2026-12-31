@@ -4,6 +4,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.net.URLClassLoader
 import java.nio.file.Path
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -26,6 +28,22 @@ class DiagramsTest {
             .isInstanceOf(IllegalArgumentException::class.java)
             .hasMessageContaining("line 4")
             .hasMessageContaining("Syntax Error")
+    }
+
+    @Test
+    fun `renderSvg fails and names the missing library for a statechart without ELK on the classpath`() {
+        val classpath = System.getProperty("java.class.path").split(File.pathSeparator).filterNot { "elk" in it }
+        val urls = classpath.map { File(it).toURI().toURL() }.toTypedArray()
+
+        URLClassLoader(urls, ClassLoader.getPlatformClassLoader()).use { loader ->
+            val diagrams = loader.loadClass("de.seuhd.modeldiagramreview.DiagramsKt")
+            val render = diagrams.getMethod("renderSvg", String::class.java)
+
+            assertThatThrownBy { render.invoke(null, source.replace("state", "!pragma layout elk\nstate")) }
+                .cause()
+                .isInstanceOf(IllegalStateException::class.java)
+                .hasMessageContaining("org.eclipse.elk.alg.layered")
+        }
     }
 
     @Test

@@ -15,7 +15,7 @@ class ReportTest {
                 action: String,
                 from: ModelState,
                 to: ModelState
-            ) = if (action == "Reset") null else "a user presses $action"
+            ) = if (action == "Reset") null else TransitionLabel("press$action()")
         }
 
     private fun state(count: Long) = ModelState(mapOf("count" to TlaValue.IntValue(count)))
@@ -34,14 +34,19 @@ class ReportTest {
         val deadlock = BrokenRule(BrokenRule.DEADLOCK, setOf(state(1)), emptyList())
         val result = CheckResult(graph, listOf("Small", "Even"), listOf(small, even, deadlock))
 
-        val lines = report("Counter", view, result, buildChart(view, graph, result.broken)).lines()
+        val lines =
+            report(
+                "Counter",
+                result,
+                mapOf("Counter" to (view to buildChart(view, graph, result.broken)))
+            ).lines()
 
         assertThat(lines.first()).startsWith("Model Counter: 3 states and 4 steps, 3 runs")
         assertThat(lines).containsSubsequence(
             "  breaks Small: The count stays small.",
             "  breaks Even: The count stays even.",
             "  1. Zero",
-            "  2. a user presses Up -> Positive",
+            "  2. pressUp() -> Positive",
             "  1. Positive",
             "  2. Reset -> Zero"
         )
@@ -49,27 +54,54 @@ class ReportTest {
     }
 
     @Test
-    fun `report lists the steps that stay in one state and the steps that the view hides`() {
-        val result = CheckResult(graph, listOf("Small"), emptyList())
+    fun `report gives the hidden steps of each chart, and labels a path with the view that draws the step`() {
+        val path = listOf(TraceStep(null, state(2)), TraceStep("Reset", state(0)))
+        val result = CheckResult(graph, listOf("Small", "Odd"), listOf(BrokenRule("Small", setOf(state(0)), path)))
+        val resets =
+            object : ChartView by view {
+                override val rules = mapOf("Odd" to "The count stays odd.")
 
-        val lines = report("Counter", view, result, buildChart(view, graph, result.broken)).lines()
+                override fun step(
+                    action: String,
+                    from: ModelState,
+                    to: ModelState
+                ) = TransitionLabel("reset()").takeIf { action == "Reset" }
+            }
+        val charts =
+            listOf("Counter" to view, "Reset" to resets).associate {
+                it.first to
+                    (it.second to buildChart(it.second, graph, emptyList()))
+            }
 
-        assertThat(lines).contains(
-            "  holds  Small: The count stays small.",
-            "  Positive: a user presses Down, a user presses Up"
+        val lines = report("Counter", result, charts).lines()
+
+        assertThat(lines).containsSubsequence(
+            "Chart Counter: 2 states and 3 transitions.",
+            "  Hidden steps that lead to another state: Reset",
+            "Chart Reset: 2 states and 1 transitions.",
+            "  Hidden steps that lead to another state: Up",
+            "  Hidden steps that stay in one state: Down, Up",
+            "  breaks Small: The count stays small.",
+            "  holds  Odd: The count stays odd.",
+            "  2. reset() -> Zero"
         )
-        assertThat(lines.last { it.isNotEmpty() }).endsWith(": Reset")
     }
 
     @Test
-    fun `report of a chart that draws every step ends with the rules`() {
+    fun `report of a chart that draws every step lists no hidden steps`() {
         val steps = listOf(Step("a", "b", "Up"), Step("b", "a", "Down"))
         val upAndDown = StateGraph(mapOf("a" to state(0), "b" to state(1)), setOf("a"), steps)
         val result = CheckResult(upAndDown, listOf("Even"), emptyList())
 
-        val lines = report("UpAndDown", view, result, buildChart(view, upAndDown, result.broken)).lines()
+        val lines =
+            report(
+                "UpAndDown",
+                result,
+                mapOf("UpAndDown" to (view to buildChart(view, upAndDown, result.broken)))
+            ).lines()
 
         assertThat(lines.first()).startsWith("Model UpAndDown: 2 states and 2 steps, 2 runs")
+        assertThat(lines).containsSequence("Chart UpAndDown: 2 states and 2 transitions.", "", "Rules:")
         assertThat(lines.last { it.isNotEmpty() }).isEqualTo("  holds  Even: The count stays even.")
     }
 }

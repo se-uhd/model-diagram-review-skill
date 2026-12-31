@@ -43,7 +43,8 @@ its models, and `docs/adr/` holds the decisions.
   `Co-Authored-By:`, come last.
 - All prose, code comments, and commit messages must follow the writing rules in the general layer of ai-slop.
 - Markdown lines have at most 120 characters, outside tables, code blocks, and link reference definitions.
-- A rule in the catalog does not contain the name of a language, a framework, or a tool. The skills and the library
+- A rule in the catalog does not contain the name of a language, a framework, or a tool, except UML, the notation of
+  every diagram (ADR 002). The skills and the library
   apply the rules with TLA+, Alloy, and PlantUML.
 - The `name` in the front matter of a `SKILL.md` must be the name of its directory, and its `description` must have
   at most 1,024 characters, the limit of the Agent Skills format.

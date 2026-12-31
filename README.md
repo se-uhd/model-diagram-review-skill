@@ -14,6 +14,7 @@ the diagrams with PlantUML. The library and the skills come from
   draws it as a class diagram.
 - The library `model-diagram-review`, a jar that runs TLC and the Alloy Analyzer and draws statecharts and class
   diagrams with PlantUML, so that a JVM build follows the rules of the catalog (below).
+- The [roadmap](docs/roadmap.md) with the diagrams that a later release adds.
 - [docs/jvm.md](docs/jvm.md), which shows how the test of a JVM application finds the code for each part of a model.
 - The script `scripts/install-skills.sh`, which installs the skills in a project without a plugin system (below).
 
@@ -105,18 +106,18 @@ The build of a repository checks the rules as follows:
 ### Packages
 
 - `de.seuhd.modeldiagramreview.statechart`:
-  - `runStatecharts(args, views)` runs `write-statecharts` or `check-statecharts`, which check each model of `views`
-    with TLC and write its report, and then write or check its chart;
-  - `ChartView`, which holds the words of a chart, and `TlaValue` with `int`, `bool`, `string`, and `items`, which
-    read the variables of a `ModelState`;
+  - `runStatecharts(args, views)` runs `write-statecharts` or `check-statecharts`, which check the model of each view
+    with TLC and write its report, and then write or check the chart of the view;
+  - `ChartView`, which holds the labels of a chart in the notation of UML, `TransitionLabel`, and `TlaValue` with `int`,
+    `bool`, `string`, and `items`, which read the variables of a `ModelState`;
   - `Tlc`, `javaCommand()`, and `tla2tools()`, which run TLC in a separate JVM and return the state graph and the broken
     rules, and `nextActions`, `functionNames`, and `annotatedActions` for the mapping of a replay test.
 - `de.seuhd.modeldiagramreview.alloy`:
   - `main` (`ClassDiagramKt`) runs `write-class-diagrams` or `check-class-diagrams`, which write or check the class
     diagram of each Alloy model in a directory;
   - `AlloyModel` reads a model with its class sigs, abstract class sigs, enum sigs, and `bounds`, and runs its commands.
-- `de.seuhd.modeldiagramreview`: `renderSvg`, which fails when PlantUML cannot parse a source, `isCurrent`, which
-  compares a committed diagram by the source that its SVG embeds, and `unknownDiagrams`, which finds each diagram
+- `de.seuhd.modeldiagramreview`: `renderSvg`, which fails when PlantUML cannot parse or draw a source, `isCurrent`,
+  which compares a committed diagram by the source that its SVG embeds, and `unknownDiagrams`, which finds each diagram
   without a model.
 
 A repository should pin TLC in its `mise.toml` with the `http:` backend and a checksum. `tla2tools()` takes the jar from
@@ -219,6 +220,10 @@ repository must therefore declare PlantUML, the Alloy Analyzer, and the Kotlin s
 already has the standard library, and a Java build must declare `org.jetbrains.kotlin:kotlin-stdlib` with at least the
 version of `kotlin` in `gradle/libs.versions.toml` of the release. The jar runs on Java 25 or later.
 
+PlantUML lays out a statechart with ELK, so a repository with statecharts also declares
+`org.eclipse.elk:org.eclipse.elk.alg.layered` and `org.eclipse.xtext:org.eclipse.xtext.xbase.lib` with the versions of
+the release (ADR 002). The second library is a dependency of ELK that its POM does not name.
+
 In the build of the models, the statechart tasks `writeStatecharts` and `checkStatecharts` run the `main` function of
 the repository, and the class diagram tasks `writeClassDiagrams` and `checkClassDiagrams` run the one of the library:
 
@@ -227,6 +232,8 @@ dependencies {
     implementation(libs.model.diagram.review)
     implementation(libs.plantuml.mit)
     implementation(libs.alloy)
+    runtimeOnly(libs.elk.alg.layered)
+    runtimeOnly(libs.xbase.lib)
     // in a Java build: implementation(libs.kotlin.stdlib)
 }
 
@@ -247,7 +254,7 @@ tasks.register<JavaExec>("checkClassDiagrams") {
 The `main` function of the repository:
 
 ```kotlin
-val VIEWS: Map<String, ChartView> = mapOf("Consumption" to ConsumptionView)
+val VIEWS: Map<String, ChartView> = mapOf("Consumption" to ConsumptionView, "Correction" to CorrectionView)
 
 fun main(args: Array<String>) {
     runStatecharts(args, VIEWS)
@@ -262,7 +269,8 @@ the checksum of the release asset.
 ### Without Gradle
 
 The classpath must hold the jars of the library, the Alloy Analyzer, PlantUML, and the Kotlin standard library, and for
-a statechart also the view classes of the repository. `TLA2TOOLS` names the jar of TLC, so the run does not need mise:
+a statechart also ELK with its dependencies and the view classes of the repository. `TLA2TOOLS` names the jar of TLC, so
+the run does not need mise:
 
 ```sh
 java -Djava.awt.headless=true -cp "$CLASSPATH" de.seuhd.modeldiagramreview.alloy.ClassDiagramKt \

@@ -35,15 +35,15 @@ class ClassDiagramTest {
 
     @Test
     fun `toClassDiagram writes an enum with a constant for each one sig of an abstract sig`() {
-        assertThat(lines(model)).containsSubsequence("enum Kind {", "  RED", "  GREEN", "}")
+        assertThat(lines(model)).containsSubsequence("enum Kind <<enumeration>> {", "  RED", "  GREEN", "}")
     }
 
     @Test
     fun `the source end of an arrow has the number of objects that the facts let refer to one object`() {
         val oneThingPerOwner = "$model\nfact OneThingPerOwner { all o: Owner | one owner.o }"
 
-        assertThat(lines(model)).contains("Thing \"*\" --> \"1\" Owner : owner")
-        assertThat(lines(oneThingPerOwner)).contains("Thing \"1\" --> \"1\" Owner : owner")
+        assertThat(lines(model)).contains("Thing \"*\" --> \"owner 1\" Owner")
+        assertThat(lines(oneThingPerOwner)).contains("Thing \"1\" --> \"owner 1\" Owner")
     }
 
     @Test
@@ -65,7 +65,7 @@ class ClassDiagramTest {
             "abstract class Account {",
             "Account <|-- Student",
             "Account <|-- Staff",
-            "Account \"*\" --> \"1\" Owner : holder"
+            "Account \"*\" --> \"holder 1\" Owner"
         )
     }
 
@@ -74,7 +74,7 @@ class ClassDiagramTest {
         val names =
             "sig Person { t: one Card, s1: lone Card }\nsig Card {}\nfact { all c: Card | one p: Person | p.t = c }"
 
-        assertThat(lines(names)).contains("Person \"1\" --> \"1\" Card : t", "Person \"*\" --> \"0..1\" Card : s1")
+        assertThat(lines(names)).contains("Person \"1\" --> \"t 1\" Card", "Person \"*\" --> \"s1 0..1\" Card")
     }
 
     @Test
@@ -110,7 +110,7 @@ class ClassDiagramTest {
         val textOnly = toClassDiagram("Toy", withInstant, ClassDiagramOptions(valueSigs = setOf("Text"))).lines()
 
         assertThat(lines(withInstant)).contains("  at : Instant").doesNotContain("class Instant {")
-        assertThat(textOnly).contains("class Instant {", "Event \"*\" --> \"1\" Instant : at")
+        assertThat(textOnly).contains("class Instant {", "Event \"*\" --> \"at 1\" Instant")
     }
 
     @Test
@@ -321,8 +321,8 @@ class ClassDiagramTest {
         val parts = "$model\n$boxes\n$everyOwner\n$unshared"
 
         assertThat(lines(parts)).contains(
-            "Box \"1..*\" --> \"*\" Owner : owners",
-            "Box \"0..1\" --> \"1..*\" Part : parts"
+            "Box \"1..*\" --> \"owners *\" Owner",
+            "Box \"0..1\" --> \"parts 1..*\" Part"
         )
     }
 

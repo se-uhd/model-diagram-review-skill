@@ -25,3 +25,14 @@ fetched = "2026-12-19"
 quotes = [
   "Model-based testing (MBT) relies on models of a system under test and/or its environment to derive test cases for the system.",
 ]
+
+[[reference]]
+id = "uml"
+citation = "Object Management Group. OMG Unified Modeling Language, Version 2.5.1. December 2017. Sections 10.2.4, 11.5.4, 13.3.4, 14.2.4."
+url = "https://www.omg.org/spec/UML/2.5.1/PDF"
+fetched = "2026-12-31"
+quotes = [
+  "The default textual notation for a Transition is defined by the following BNF expression",
+  "A choice Pseudostate is shown as a diamond-shaped symbol",
+  "It is undesirable to show the same named State twice in the same diagram, as confusion may ensue",
+]

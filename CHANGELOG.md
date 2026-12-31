@@ -5,8 +5,28 @@ described in the README. Every release is also a Git tag.
 
 ## [Unreleased]
 
+### Changed
+
+- A statechart uses the notation of UML (ADR 002). Its transitions have a trigger and a guard, a choice splits a trigger
+  that leads to several states, and a step that stays in one state is a transition to itself.
+- `ChartView.step` returns a `TransitionLabel` in place of a sentence. It has a trigger, a guard that UML tests before
+  the transition, and a branch that UML tests after the trigger.
+- A view must give the steps of one trigger that lead to several states different guards or branches, or the command
+  fails.
+- The property `model` of `ChartView` lets a model have several charts, such as one for each actor. It replaces
+  `panels`, which drew each state once for each panel.
+- PlantUML lays out a statechart with ELK. A repository must add `org.eclipse.elk.alg.layered` and
+  `org.eclipse.xtext.xbase.lib` to the classpath of its models.
+- A class diagram shows an enumeration with its keyword and without a letter in a circle. The name of a field stands
+  with its multiplicity at the target end of the association.
+- The report of a model lists each of its charts with the steps that the view hides, and the caption of a chart says
+  when it does not show every transition.
+- A model with several initial states starts with one choice, because UML allows one transition from the start.
+
 ### Fixed
 
+- `renderSvg` fails when PlantUML cannot draw a diagram. Before, it returned an SVG with the error text of PlantUML,
+  which the write commands then saved as the diagram.
 - Claude Code can add the plugin, and pi can update it, where mise provides Git. Before, each Git call in the clone
   failed because of the pin of TLC in the `mise.toml`. The pin is now in `.config/model-diagram-review/mise.toml`.
 - A build from a fresh clone can install TLC again. The TLA+ project replaced the jar of its release v1.8.0, so its

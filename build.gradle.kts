@@ -38,6 +38,8 @@ dependencies {
     testImplementation(libs.assertj.core)
     testRuntimeOnly(libs.junit.platform.launcher)
     testRuntimeOnly(libs.slf4j.nop)
+    testRuntimeOnly(libs.elk.alg.layered)
+    testRuntimeOnly(libs.xbase.lib)
 }
 
 ktlint {

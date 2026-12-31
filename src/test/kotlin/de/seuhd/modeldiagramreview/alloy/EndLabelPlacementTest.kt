@@ -38,7 +38,7 @@ class EndLabelPlacementTest {
     }
 
     @Test
-    fun `place leaves no multiplicity of a class diagram on an edge, an arrowhead, or a class`() {
+    fun `place leaves no label of an association end of a class diagram on an edge, an arrowhead, or a class`() {
         val model =
             """
             abstract sig Text {}
@@ -133,15 +133,15 @@ class EndLabelPlacementTest {
     }
 
     @Test
-    fun `place and hasOverlap leave a label other than a multiplicity on an edge alone`() {
-        val svg =
-            """
-            <svg><g class="link"><polygon points="104,50,104,150"/>
-            <text x="100" y="100" font-size="10" textLength="30">owner</text></g></svg>
-            """.trimIndent()
+    fun `place moves the name and the multiplicity of an association end together off the arrowhead`() {
+        val head = """<svg><g class="link"><polygon points="104,50,104,150"/>"""
+        val label = """<text x="100" y="100" font-size="10" textLength="30">owner 0..1</text></g></svg>"""
 
-        assertThat(EndLabelPlacement.hasOverlap(svg)).isFalse()
-        assertThat(EndLabelPlacement.place(svg)).isEqualTo(svg)
+        val placed = EndLabelPlacement.place("$head$label")
+
+        assertThat(EndLabelPlacement.hasOverlap("$head$label")).isTrue()
+        assertThat(EndLabelPlacement.hasOverlap(placed)).isFalse()
+        assertThat(placed).contains(">owner 0..1</text>")
     }
 
     private fun edge(

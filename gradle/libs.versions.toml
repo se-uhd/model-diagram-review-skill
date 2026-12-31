@@ -23,6 +23,10 @@ pitest-plugin = "1.19.0"
 # library declares both itself, so that its build sets their versions (docs/adr/001-library-from-a-release.md).
 plantuml = "1.2026.10"
 alloy = "6.2.0"
+# ELK, with which PlantUML lays out a statechart. The POM of ELK does not name the library xbase, which ELK needs, and
+# accepts each version of Guava since 15.0. The POM of xbase names one version of Guava, which Gradle then takes.
+elk = "0.12.2"
+xbase = "2.45.0"
 slf4j = "2.0.20"
 
 [libraries]
@@ -32,6 +36,8 @@ junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher
 assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 plantuml-mit = { module = "net.sourceforge.plantuml:plantuml-mit", version.ref = "plantuml" }
 alloy-core = { module = "org.alloytools:org.alloytools.alloy.core", version.ref = "alloy" }
+elk-alg-layered = { module = "org.eclipse.elk:org.eclipse.elk.alg.layered", version.ref = "elk" }
+xbase-lib = { module = "org.eclipse.xtext:org.eclipse.xtext.xbase.lib", version.ref = "xbase" }
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
 # The Kotlin compiler and kotlin-reflect, with which GuideTest compiles the examples of docs/jvm.md.
 kotlin-compiler-embeddable = { module = "org.jetbrains.kotlin:kotlin-compiler-embeddable", version.ref = "kotlin" }

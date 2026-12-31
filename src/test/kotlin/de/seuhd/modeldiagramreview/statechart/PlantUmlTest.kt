@@ -1,5 +1,6 @@
 package de.seuhd.modeldiagramreview.statechart
 
+import de.seuhd.modeldiagramreview.renderSvg
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -14,8 +15,17 @@ class PlantUmlTest {
     private fun chart(
         states: List<ChartState>,
         arrows: List<Arrow> = emptyList(),
-        panels: List<String> = emptyList()
-    ) = Chart("Lamp", states, listOf(states.first().path), arrows, emptyMap(), emptySet(), panels)
+        initial: List<ChartState> = states.take(1),
+        hiddenChanges: Set<String> = emptySet()
+    ) = Chart("Lamp", states, initial.map { it.path }, arrows, emptySet(), hiddenChanges)
+
+    private fun arrow(
+        from: ChartState,
+        to: ChartState,
+        trigger: String,
+        branch: String? = null,
+        guard: String? = null
+    ) = Arrow(from.path, to.path, TransitionLabel(trigger, guard, branch))
 
     private fun lines(
         chart: Chart,
@@ -23,41 +33,124 @@ class PlantUmlTest {
     ) = toPlantUml(chart, rules, "Lamp").lines()
 
     @Test
-    fun `a chart without arrows has no note on the arrows in its caption and no legend without a marked state`() {
-        val chart = Chart("Lamp", listOf(state("Off")), listOf(listOf("Off")), emptyList(), emptyMap(), emptySet())
-
-        val lines = lines(chart)
+    fun `a chart names its model in the caption and has no legend without a marked state`() {
+        val lines = lines(chart(listOf(state("Off"))))
 
         assertThat(lines).contains("title Lamp", "state \"Off\" as s0", "[*] --> s0").doesNotContain("legend right")
         assertThat(lines.single { it.startsWith("caption ") }).endsWith(" Lamp.tla.")
     }
 
     @Test
-    fun `the caption of a chart with arrows explains the arrow before each label`() {
-        val chart =
-            chart(listOf(state("Off"), state("On")), listOf(Arrow(listOf("Off"), listOf("On"), listOf("press"))))
+    fun `a trigger with several branches leads to one choice in the composite state of its source`() {
+        val off = state("off")
+        val dim = state("on", "dim")
+        val bright = state("on", "bright")
+        val arrows =
+            listOf(
+                arrow(off, dim, "press()"),
+                arrow(dim, off, "turn()", "level = 0"),
+                arrow(dim, dim, "turn()", "level < 5"),
+                arrow(dim, bright, "turn()", "else"),
+                arrow(bright, bright, "blink()")
+            )
 
-        assertThat(lines(chart).single { it.startsWith("caption ") }).contains("Lamp.tla.\\n\u2193 and \u2191 ")
+        val lines = lines(chart(listOf(off, dim, bright), arrows))
+
+        assertThat(
+            lines
+        ).containsSequence("  state \"dim\" as s1", "  state c0 <<choice>>", "  state \"bright\" as s2", "}")
+        assertThat(lines.filter { "<<choice>>" in it }).hasSize(1)
+        assertThat(lines).containsSequence(
+            "[*] --> s0",
+            "c0 -up-> s0 : [level = 0]",
+            "c0 -up-> s1 : [level < 5]",
+            "s2 --> s2 : blink()",
+            "c0 --> s2 : [else]",
+            "s1 --> c0 : turn()",
+            "s0 --> s1 : press()"
+        )
     }
 
     @Test
-    fun `an arrow from a state to itself points down`() {
-        val chart = chart(listOf(state("Off")), listOf(Arrow(listOf("Off"), listOf("Off"), listOf("wait"))))
+    fun `a trigger with one branch leads to a choice as well, because a branch holds after the trigger`() {
+        val off = state("off")
+        val on = state("on")
 
-        assertThat(lines(chart)).contains("s0 --> s0 : \u2193 wait")
+        val lines = lines(chart(listOf(off, on), listOf(arrow(on, off, "turn()", "level = 0"))))
+
+        assertThat(lines).contains("state c0 <<choice>>", "s1 --> c0 : turn()", "c0 -up-> s0 : [level = 0]")
     }
 
     @Test
-    fun `toPlantUml replaces the quotes, bars, and line breaks that PlantUML would misread`() {
+    fun `a guard stands in the label of its transition, and before a choice in the label of its trigger`() {
+        val off = state("off")
+        val on = state("on")
+        val arrows =
+            listOf(
+                arrow(off, on, "press()", guard = "door is open"),
+                arrow(on, off, "turn()", "level = 0", guard = "door is open"),
+                arrow(on, on, "turn()", "else", guard = "door is open")
+            )
+
+        val lines = lines(chart(listOf(off, on), arrows))
+
+        assertThat(lines).contains(
+            "s0 --> s1 : press() [door is open]",
+            "s1 --> c0 : turn() [door is open]",
+            "c0 -up-> s0 : [level = 0]",
+            "c0 -up-> s1 : [else]"
+        )
+        assertThat(lines.filter { "<<choice>>" in it }).hasSize(1)
+    }
+
+    @Test
+    fun `a chart with several initial states has one arrow from the start, to a choice between them`() {
+        val states = listOf(state("off"), state("on"))
+
+        val lines = lines(chart(states, initial = states))
+
+        assertThat(lines).contains("state start <<choice>>", "start --> s0", "start --> s1")
+        assertThat(lines.filter { it.startsWith("[*]") }).containsExactly("[*] --> start")
+    }
+
+    @Test
+    fun `the caption says when the chart leaves out a step that leads to another state`() {
+        val complete = lines(chart(listOf(state("off")))).single { it.startsWith("caption ") }
+        val incomplete =
+            lines(
+                chart(listOf(state("off")), hiddenChanges = setOf("Break"))
+            ).single { it.startsWith("caption ") }
+
+        assertThat(incomplete).startsWith("$complete\\n")
+    }
+
+    @Test
+    fun `of two arrows between two states, the one that points down is on the left`() {
+        val on = state("on")
+        val off = state("off")
+        val arrows = listOf(arrow(off, on, "press()"), arrow(on, off, "release()"))
+
+        val svg = renderSvg(toPlantUml(chart(listOf(off, on), arrows), emptyMap(), "Lamp"))
+
+        assertThat(left(svg, "press()")).isLessThan(left(svg, "release()"))
+    }
+
+    private fun left(
+        svg: String,
+        label: String
+    ) = checkNotNull(Regex("""<text x="([\d.]+)"[^>]*>${Regex.escape(label)}<""").find(svg)).groupValues[1].toDouble()
+
+    @Test
+    fun `toPlantUml replaces the quotes and line breaks that PlantUML would misread, and the bars in the legend`() {
         val states = listOf(state("say \"hi\"", mark = Mark.BREAKS, rules = setOf("Polite")), state("a|b\nc"))
-        val arrows = listOf(Arrow(states[0].path, states[1].path, listOf("x \"y\" | z")))
+        val arrows = listOf(arrow(states[0], states[1], "x \"y\" | z"))
 
         val lines = lines(chart(states, arrows), mapOf("Polite" to "Say \"please\"\n| thanks"))
 
         assertThat(lines.single { it.startsWith("state \"say") }).startsWith("state \"say 'hi'\" as s0 ")
         assertThat(lines).contains(
-            "state \"a/b c\" as s1",
-            "s0 --> s1 : \u2193 x 'y' / z",
+            "state \"a|b c\" as s1",
+            "s0 --> s1 : x 'y' | z",
             "| say 'hi' | Say 'please' / thanks |"
         )
     }
@@ -84,7 +177,7 @@ class PlantUmlTest {
     }
 
     @Test
-    fun `toPlantUml numbers the parent states in the order of the chart and nests their states`() {
+    fun `toPlantUml numbers the composite states in the order of the chart and nests their states`() {
         val states = listOf(state("P", "x"), state("P", "y"), state("Q", "R", "z"), state("w"))
 
         val source = toPlantUml(chart(states), emptyMap(), "Lamp")
@@ -106,34 +199,11 @@ class PlantUmlTest {
     }
 
     @Test
-    fun `toPlantUml fails when a label names both a state and a parent state`() {
+    fun `toPlantUml fails when a label names both a state and a composite state`() {
         val chart = chart(listOf(state("Busy"), state("Busy", "printing")))
 
         assertThatThrownBy { toPlantUml(chart, emptyMap(), "Lamp") }
             .isInstanceOf(IllegalArgumentException::class.java)
             .hasMessageContaining("[Busy]")
-    }
-
-    @Test
-    fun `each panel keeps the states of the arrows of the other panels in order with hidden arrows that point down`() {
-        val states = listOf(state("Start"), state("Mid"), state("Group", "End"))
-        val arrows =
-            listOf(
-                Arrow(states[0].path, states[1].path, listOf("user"), "User"),
-                Arrow(states[0].path, states[2].path, listOf("admin"), "Admin"),
-                Arrow(states[2].path, states[0].path, listOf("undo"), "Admin")
-            )
-
-        val lines = lines(chart(states, arrows, listOf("User", "Admin")))
-
-        assertThat(lines).contains(
-            "  state \"Group\" as q0p0 {",
-            "  state \"Group\" as q1p0 {",
-            "  q1s2 -up-> q1s0 : \u2191 undo"
-        )
-        assertThat(lines.filter { "-[hidden]->" in it }).containsExactly(
-            "  q0s0 -[hidden]-> q0s2",
-            "  q1s0 -[hidden]-> q1s1"
-        )
     }
 }

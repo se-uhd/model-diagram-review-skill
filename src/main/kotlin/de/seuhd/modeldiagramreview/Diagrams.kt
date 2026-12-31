@@ -15,6 +15,8 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
+private const val DIAGRAM_TYPE = "data-diagram-type="
+
 private val EMBEDDED_SOURCE = Regex("""<\?plantuml-src (\S+)\?>""")
 
 /**
@@ -23,6 +25,7 @@ private val EMBEDDED_SOURCE = Regex("""<\?plantuml-src (\S+)\?>""")
  * @param source a PlantUML diagram
  * @return the SVG document
  * @throws IllegalArgumentException if PlantUML cannot read the source, instead of an SVG that shows the error
+ * @throws IllegalStateException if PlantUML fails to draw the diagram, as for a statechart without ELK on the classpath
  */
 fun renderSvg(source: String): String {
     val reader = SourceStringReader(source)
@@ -32,7 +35,12 @@ fun renderSvg(source: String): String {
     }
     val out = ByteArrayOutputStream()
     reader.outputImage(out, FileFormatOption(FileFormat.SVG))
-    return out.toString(Charsets.UTF_8)
+    val svg = out.toString(Charsets.UTF_8)
+    check(DIAGRAM_TYPE in svg) {
+        "PlantUML failed to draw the diagram. A statechart needs org.eclipse.elk.alg.layered and " +
+            "org.eclipse.xtext.xbase.lib on the classpath."
+    }
+    return svg
 }
 
 /**

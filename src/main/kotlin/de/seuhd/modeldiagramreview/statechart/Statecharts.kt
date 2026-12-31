@@ -54,7 +54,7 @@ private class Problems(
  * and 2 for arguments that it refuses. The `main` function of a repository calls it with the views of its models.
  *
  * @param args the arguments of [runStatechartCommand]
- * @param views the view of each model that has a chart, by model name
+ * @param views the view of each chart, by chart name
  */
 fun runStatecharts(
     args: Array<String>,
@@ -70,7 +70,7 @@ fun runStatecharts(
  * view sentence for a rule that the TLC configuration does not check, and each chart without a view.
  *
  * @param args the command, the model, chart, and work directories, and `--write-command` or `--write-task`
- * @param views the view of each model that has a chart, by model name
+ * @param views the view of each chart, by chart name
  * @param tlc creates the TLC runner once [Arguments.parse] has accepted the arguments
  * @return the rows of the problems, the rows of each kind followed by a row of advice, or an empty list
  */
@@ -83,7 +83,10 @@ fun runStatechartCommand(
     val (models, charts, work) = arguments.positional.map { Path.of(it) }
     val settings = Settings(arguments.command == WRITE, models, charts, work, arguments.writeInstruction(WRITE))
     val runner = tlc()
-    val problems = views.mapNotNull { (name, view) -> process(name, view, settings, runner) }
+    val problems =
+        views.entries
+            .groupBy({ it.value.model ?: it.key }, { it.toPair() })
+            .mapNotNull { (model, entries) -> process(model, entries.toMap(), settings, runner) }
     if (settings.write) return emptyList()
     val known = views.keys.flatMap { listOf(charts.resolve("$it.puml"), charts.resolve("$it.svg")) }
     val withoutView =
@@ -106,36 +109,35 @@ fun runStatechartCommand(
 
 private fun process(
     name: String,
-    view: ChartView,
+    views: Map<String, ChartView>,
     settings: Settings,
     tlc: Tlc
 ): Problems? {
     val work = settings.work.resolve(name)
     work.toFile().deleteRecursively()
-    val result = tlc.check(settings.models.resolve("$name.tla"), settings.models.resolve("$name.cfg"), work)
-    val chart = buildChart(view, result.graph, result.broken)
-    val source = toPlantUml(chart, view.rules, name)
+    val model = settings.models.resolve("$name.tla")
+    val config = settings.models.resolve("$name.cfg")
+    val result = tlc.check(model, config, work)
+    val charts = views.mapValues { (_, view) -> view to buildChart(view, result.graph, result.broken) }
     val reportFile = work.resolve("report.txt")
-    reportFile.writeText(report(name, view, result, chart))
+    reportFile.writeText(report(name, result, charts))
     println(reportFile.readText())
+    val sentences = views.values.fold(emptyMap<String, String>()) { all, view -> view.rules + all }
     val files =
-        mapOf(
-            settings.charts.resolve("$name.puml") to source,
-            settings.charts.resolve("$name.svg") to renderSvg(source)
-        )
+        charts
+            .flatMap { (chartName, entry) ->
+                val source = toPlantUml(entry.second, sentences, name)
+                listOf(
+                    settings.charts.resolve("$chartName.puml") to source,
+                    settings.charts.resolve("$chartName.svg") to renderSvg(source)
+                )
+            }.toMap()
     if (settings.write) {
         writeDiagrams(settings.charts, files)
         return null
     }
     val stale = findOutdatedDiagrams(files)
-    val unchecked =
-        buildSet {
-            addAll(view.rules.keys)
-            removeAll(result.rules.toSet())
-            remove(BrokenRule.DEADLOCK)
-        }
-    val model = settings.models.resolve("$name.tla")
-    val config = settings.models.resolve("$name.cfg")
+    val unchecked = views.values.flatMap { it.rules.keys }.toSet() - result.rules.toSet() - BrokenRule.DEADLOCK
     return Problems(
         stale.map { formatRow(OUTDATED_CHART, "The chart differs from the model $name.", it) },
         result.broken.map {
@@ -148,7 +150,7 @@ private fun process(
         unchecked.map {
             formatRow(
                 SENTENCE_FOR_UNCHECKED_RULE,
-                "The view of the model $name has a sentence for the rule $it, which this configuration does not check.",
+                "A view of the model $name has a sentence for the rule $it, which this configuration does not check.",
                 config
             )
         }

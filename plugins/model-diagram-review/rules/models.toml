@@ -95,24 +95,24 @@ references = []
 
 [[rule]]
 id = "statechart"
-title = "Derive each statechart and class diagram from its model, in the words of its reader"
+title = "Derive each statechart and class diagram from its model, in the notation of UML"
 detection = "judgment"
 default = "on"
 principle = """
 A statechart shows the states and the steps of a behavior model, and a class diagram the classes of a structure
-model. Each diagram must be derived from its model, so that the build can compare the two, and labeled in the words of
-its reader. The reviewer of a model gets the chart, each broken rule with its shortest path, and the behavior that the
-model leaves out.
+model. Each diagram must be derived from its model, so that the build can compare the two, and drawn in the notation of
+UML with the terms of its reader. The reviewer of a model gets the chart, each broken rule with its shortest path, and
+the behavior that the model leaves out.
 """
 rationale = """
 The stakeholder reviews the chart, not the model. A diagram that nobody derives from the model becomes wrong when the
-code changes, and a chart in the words of the code makes the stakeholder read the code.
+code changes. A reader who knows UML misreads a diagram that gives its symbols another meaning.
 """
 fix = """
-Derive each diagram from its model, label it in the terms of the glossary, and report each broken rule with its
-shortest path, as the variations describe.
+Derive each diagram from its model, draw it in the notation of UML with the terms of the glossary, and report each
+broken rule with its shortest path, as the variations describe.
 """
-references = ["harel-statecharts"]
+references = ["harel-statecharts", "uml"]
 
 [[rule.variation]]
 title = "Derive each diagram from its model, and fail the build when a committed diagram differs"
@@ -136,36 +136,42 @@ None.
 references = []
 
 [[rule.variation]]
-title = "Label a statechart in the words of its reader"
+title = "Draw a statechart in the notation of UML, with the terms of its reader"
 detection = "judgment"
 principle = """
-The reader of the chart judges the behavior: the stakeholder of a requirement, a student, or a reviewer. A state label
-must name the property that defines the state in the terms of the glossary, not in variable names. Model states with
-the same label form one chart state. A step label must name the actor in the third person with an indefinite article,
-such as \"a customer cancels an order\", and never contain \"you\". A view may hide a step. The title must name the
-flow and its requirements, and the caption must name the model as the source of the chart. Each rule must appear as the
-sentence that the stakeholder accepted, and the chart must mark each state that breaks a rule. A chart that the reader
-cannot take in at once should be split into panels, or the states that behave the same for the reader should be merged. Two
-states that break different rules must stay separate.
+The reader of the chart judges the behavior: the stakeholder of a requirement, a student, or a reviewer. The name of a
+state must be the property that defines the state, such as "order is paid", in the terms of the glossary and not in
+variable names. Model states with the same name form one chart state. The label of a transition must have the form
+`trigger [guard]`. The trigger must be the call of an operation with parentheses, such as `cancel()`, `when` with a
+condition that becomes true, or `after` with a duration. A trigger that leads from one state to several must lead to a
+choice, with a different guard for each transition that leaves it. A request that the app refuses in some cases of a
+state must have a guard that says when the app accepts it. A guard must name the thing whose property it tests, such as
+`[order is paid]`. A step that stays in one state must be a transition from the state to itself. The chart must show
+each state once. A view may hide a step. The title must name the flow and its requirements, and the caption must name
+the model as the source of the chart. The sentence of each rule must be the one that the stakeholder accepted, and the
+chart must mark each state that breaks a rule. A chart that the reader cannot take in at once should become two charts
+of the model, such as one for each actor, or the states that behave the same for the reader should be merged. Two states
+that break different rules must stay separate.
 """
 rationale = """
-The stakeholder reviews the chart, not the model. A label in the words of the code makes the stakeholder read the
-code.
+The stakeholder reviews the chart, not the model. UML defines how to read a trigger, a guard, and a choice, so the chart
+does not have to explain its notation. A second drawing of a state would look like a second state.
 """
 fix = """
-Rewrite the labels of the view, merge states, or split the chart into panels by actor.
+Rewrite the labels of the view, add the guards of a trigger that leads to several states or that the app refuses in some
+cases, merge states, or give each actor a chart.
 """
 exemption = """
 None.
 """
-references = []
+references = ["uml"]
 
 [[rule.variation]]
 title = "Report the chart, each broken rule and its shortest path, and what the model leaves out"
 detection = "judgment"
 principle = """
 The reviewer of a model must get the chart and the sentence of each broken rule. Each broken rule must come with the
-shortest path to a state that breaks it, in the words of the chart. The reviewer must also learn which behavior the
+shortest path to a state that breaks it, with the labels of the chart. The reviewer must also learn which behavior the
 model leaves out, such as its bounds.
 """
 rationale = """

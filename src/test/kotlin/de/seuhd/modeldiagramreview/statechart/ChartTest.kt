@@ -18,7 +18,7 @@ class ChartTest {
                 action: String,
                 from: ModelState,
                 to: ModelState
-            ) = if (action == "Reset") null else "a user presses $action"
+            ) = if (action == "Reset") null else TransitionLabel("press$action()")
         }
 
     private fun state(count: Long) = ModelState(mapOf("count" to TlaValue.IntValue(count)))
@@ -40,7 +40,25 @@ class ChartTest {
     fun `buildChart hides the steps that the view hides`() {
         val chart = buildChart(view, graph, emptyList())
 
-        assertThat(chart.hidden).containsExactly("Reset")
+        assertThat(chart.hidden).isEmpty()
+        assertThat(chart.hiddenChanges).containsExactly("Reset")
+    }
+
+    @Test
+    fun `buildChart keeps the hidden steps that stay in one state apart from those that lead to another`() {
+        val onlyUp =
+            object : ChartView by coarse {
+                override fun step(
+                    action: String,
+                    from: ModelState,
+                    to: ModelState
+                ) = view.step(action, from, to).takeIf { action == "Up" }
+            }
+
+        val chart = buildChart(onlyUp, graph, emptyList())
+
+        assertThat(chart.hidden).containsExactly("Down")
+        assertThat(chart.hiddenChanges).containsExactly("Reset")
     }
 
     @Test
@@ -53,11 +71,10 @@ class ChartTest {
     }
 
     @Test
-    fun `toPlantUml draws an arrow back to an earlier state upwards, with an up arrow before its label`() {
+    fun `toPlantUml draws an arrow back to an earlier state upwards`() {
         val source = toPlantUml(buildChart(view, graph, emptyList()), view.rules, "Toy")
 
-        assertThat(source).contains("s2 -up-> s1 : \u2191 a user presses Down")
-        assertThat(source).contains("s1 --> s2 : \u2193 a user presses Up")
+        assertThat(source).contains("s2 -up-> s1 : pressDown()", "s1 --> s2 : pressUp()")
     }
 
     @Test
@@ -89,40 +106,88 @@ class ChartTest {
     }
 
     @Test
-    fun `toPlantUml draws every state in each panel, with the start and the arrows of the actions of the panel`() {
-        val panels = mapOf("Steps up" to setOf("Up"), "Steps down" to setOf("Down"))
-        val source = toPlantUml(buildChart(viewWith(panels), graph, emptyList()), view.rules, "Toy")
-
-        assertThat(
-            source
-        ).contains("state \"Steps up\" as q0 {", "  [*] --> q0s0", "  q0s0 --> q0s1 : \u2193 a user presses Up")
-        assertThat(
-            source
-        ).contains("state \"Steps down\" as q1 {", "  [*] --> q1s0", "  q1s2 -up-> q1s1 : \u2191 a user presses Down")
-        assertThat(source).doesNotContain("q0s2 -up-> q0s1", "q1s0 --> q1s1")
-    }
-
-    @Test
-    fun `buildChart fails when no panel lists the action of an arrow`() {
-        assertThatThrownBy { buildChart(viewWith(mapOf("Steps up" to setOf("Up"))), graph, emptyList()) }
-            .isInstanceOf(IllegalArgumentException::class.java)
-            .hasMessageContaining("Down")
-    }
-
-    private fun viewWith(panels: Map<String, Set<String>>): ChartView =
-        object : ChartView by view {
-            override val panels = panels
-        }
-
-    @Test
-    fun `buildChart keeps the labels of the steps inside one chart state apart from the arrows`() {
+    fun `buildChart draws a step that stays in one chart state as a transition from the state to itself`() {
         val chart = buildChart(coarse, graph, emptyList())
 
-        assertThat(chart.inside).containsExactlyEntriesOf(
-            mapOf(listOf("Positive") to setOf("a user presses Down", "a user presses Up"))
+        assertThat(chart.arrows).containsExactly(
+            Arrow(listOf("Zero"), listOf("Positive"), TransitionLabel("pressUp()")),
+            Arrow(listOf("Positive"), listOf("Positive"), TransitionLabel("pressDown()")),
+            Arrow(listOf("Positive"), listOf("Positive"), TransitionLabel("pressUp()"))
         )
-        assertThat(chart.arrows).containsExactly(Arrow(listOf("Zero"), listOf("Positive"), listOf("a user presses Up")))
     }
+
+    @Test
+    fun `buildChart keeps the transitions of a trigger apart by their branches`() {
+        val chart =
+            buildChart(
+                labeled {
+                    TransitionLabel(
+                        "press()",
+                        branch =
+                            if (it ==
+                                2L
+                            ) {
+                                "count = 2"
+                            } else {
+                                "else"
+                            }
+                    )
+                },
+                branching,
+                emptyList()
+            )
+
+        assertThat(chart.arrows).containsExactly(
+            Arrow(path(0), path(1), TransitionLabel("press()", branch = "else")),
+            Arrow(path(0), path(2), TransitionLabel("press()", branch = "count = 2"))
+        )
+    }
+
+    @Test
+    fun `buildChart accepts a trigger with a different guard for each of several states`() {
+        val chart =
+            buildChart(labeled { TransitionLabel("press()", guard = "next count = $it") }, branching, emptyList())
+
+        assertThat(chart.arrows.map { it.to to it.label.toString() }).containsExactly(
+            path(1) to "press() [next count = 1]",
+            path(2) to "press() [next count = 2]"
+        )
+    }
+
+    @Test
+    fun `buildChart fails when the labels of a trigger do not tell its target states apart`() {
+        val ambiguous =
+            listOf<(Long) -> TransitionLabel>(
+                { TransitionLabel("press()") },
+                { TransitionLabel("press()", branch = "count > 0") },
+                { TransitionLabel("press()", guard = "door is open") },
+                { TransitionLabel("press()", branch = "count = 2".takeIf { _ -> it == 2L }) },
+                { TransitionLabel("press()", guard = "door is open".takeIf { _ -> it == 2L }) }
+            )
+
+        for (label in ambiguous) {
+            assertThatThrownBy { buildChart(labeled(label), branching, emptyList()) }
+                .isInstanceOf(IllegalArgumentException::class.java)
+                .hasMessageContaining("press()")
+                .hasMessageContaining("Zero")
+        }
+    }
+
+    private val branching =
+        StateGraph(
+            states = mapOf("a" to state(0), "b" to state(1), "c" to state(2)),
+            initial = setOf("a"),
+            steps = listOf(Step("a", "b", "Press"), Step("a", "c", "Press"))
+        )
+
+    private fun labeled(label: (Long) -> TransitionLabel): ChartView =
+        object : ChartView by view {
+            override fun step(
+                action: String,
+                from: ModelState,
+                to: ModelState
+            ) = label(to["count"].int)
+        }
 
     @Test
     fun `buildChart marks a state that some of its model states break, and one that all of them break`() {
@@ -159,17 +224,34 @@ class ChartTest {
                     )
             )
 
-        val chart = buildChart(view, graph, emptyList())
+        val withGuards =
+            object : ChartView by view {
+                override fun step(
+                    action: String,
+                    from: ModelState,
+                    to: ModelState
+                ) = view.step(action, from, to)?.let {
+                    if (from["count"].int ==
+                        3L
+                    ) {
+                        it.copy(branch = if (to["count"].int > 1) "count > 1" else "else")
+                    } else {
+                        it
+                    }
+                }
+            }
+
+        val chart = buildChart(withGuards, graph, emptyList())
 
         assertThat(chart.states.map { it.path.last() })
             .containsExactly("Zero", "count 2", "count 3", "count 1", "count 4", "count 5")
-        assertThat(chart.arrows.first().labels).containsExactly("a user presses Skip", "a user presses Up")
         assertThat(chart.arrows).containsExactly(
-            Arrow(path(0), path(2), listOf("a user presses Skip", "a user presses Up")),
-            Arrow(path(0), path(3), listOf("a user presses Jump")),
-            Arrow(path(2), path(1), listOf("a user presses Down")),
-            Arrow(path(3), path(2), listOf("a user presses Down")),
-            Arrow(path(3), path(1), listOf("a user presses Down"))
+            Arrow(path(0), path(2), TransitionLabel("pressSkip()")),
+            Arrow(path(0), path(2), TransitionLabel("pressUp()")),
+            Arrow(path(0), path(3), TransitionLabel("pressJump()")),
+            Arrow(path(2), path(1), TransitionLabel("pressDown()")),
+            Arrow(path(3), path(2), TransitionLabel("pressDown()", branch = "count > 1")),
+            Arrow(path(3), path(1), TransitionLabel("pressDown()", branch = "else"))
         )
     }
 

@@ -7,14 +7,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Moves each multiplicity in the SVG of a class diagram to the nearest position where it does not overlap an edge, an
- * arrowhead, a class, or another label. PlantUML puts a multiplicity on the arrowhead and has no setting for its
- * distance.
+ * Moves each label of an association end in the SVG of a class diagram to the nearest position where it does not
+ * overlap an edge, an arrowhead, a class, or another label. PlantUML puts such a label on the arrowhead and has no
+ * setting for its distance.
  */
 object EndLabelPlacement {
     private val link = Regex("""<g class="link"[^>]*>.*?</g>""", RegexOption.DOT_MATCHES_ALL)
     private val text = Regex("""<text x="([-\d.]+)" y="([-\d.]+)"([^>]*)>([^<]*)</text>""")
-    private val multiplicity = Regex("""\*|\d+|\d+\.\.(\d+|\*)""")
     private val fontSize = Regex("""font-size="([\d.]+)"""")
     private val textLength = Regex("""textLength="([\d.]+)"""")
     private val polygon = Regex("""<polygon points="([^"]+)"""")
@@ -34,10 +33,10 @@ object EndLabelPlacement {
     fun place(svg: String): String {
         val labels = labels(svg)
         val obstacles = segments(svg)
-        val boxes = rects(svg) + labels.filterNot { it.isMultiplicity }.map { it.box }
+        val boxes = rects(svg)
         val placed = mutableListOf<Box>()
         var result = svg
-        labels.filter { it.isMultiplicity }.forEach { label ->
+        labels.forEach { label ->
             val free = position(label.box, obstacles, boxes + placed)
             placed += free
             if (free != label.box) {
@@ -54,17 +53,17 @@ object EndLabelPlacement {
     }
 
     /**
-     * Returns whether a multiplicity in [svg] overlaps an edge, an arrowhead, a class, or another label.
+     * Returns whether the label of an association end in [svg] overlaps an edge, an arrowhead, a class, or another
+     * label.
      *
      * @param svg the SVG of a class diagram
      */
     fun hasOverlap(svg: String): Boolean {
-        val labels = labels(svg)
+        val labels = labels(svg).map { it.box }
         val obstacles = segments(svg)
-        val multiplicities = labels.filter { it.isMultiplicity }.map { it.box }
-        val boxes = rects(svg) + labels.filterNot { it.isMultiplicity }.map { it.box }
-        return multiplicities.withIndex().any { (i, box) ->
-            collides(box, obstacles, boxes + multiplicities.filterIndexed { j, _ -> j != i })
+        val boxes = rects(svg)
+        return labels.withIndex().any { (i, box) ->
+            collides(box, obstacles, boxes + labels.filterIndexed { j, _ -> j != i })
         }
     }
 
@@ -153,7 +152,6 @@ object EndLabelPlacement {
         val xValue = x.toDouble()
         val yValue = y.toDouble()
         private val content = match.groupValues[4]
-        val isMultiplicity = multiplicity.matches(content)
         val box: Box
 
         init {

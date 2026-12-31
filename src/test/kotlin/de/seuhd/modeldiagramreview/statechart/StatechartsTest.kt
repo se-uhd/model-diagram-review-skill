@@ -39,7 +39,7 @@ class StatechartsTest {
                 action: String,
                 from: ModelState,
                 to: ModelState
-            ) = "a user presses $action"
+            ) = TransitionLabel("press$action()")
         }
 
     private fun models(dir: Path): Path {
@@ -52,10 +52,11 @@ class StatechartsTest {
     private fun run(
         dir: Path,
         command: String,
-        vararg options: String
+        vararg options: String,
+        views: Map<String, ChartView> = mapOf("Counter" to view)
     ): List<String> {
         val paths = listOf("tla", "charts", "work").map { dir.resolve(it).toString() }
-        return runStatechartCommand(arrayOf(command, *paths.toTypedArray(), *options), mapOf("Counter" to view)) {
+        return runStatechartCommand(arrayOf(command, *paths.toTypedArray(), *options), views) {
             Tlc(javaCommand(), tla2tools(System.getenv(), Path.of(".config/model-diagram-review").toAbsolutePath()))
         }
     }
@@ -82,7 +83,7 @@ class StatechartsTest {
         assertThat(printed.toString(Charsets.UTF_8)).startsWith(report)
         assertThat(chart).contains(
             "title Counter",
-            "s0 --> s1 : \u2193 a user presses Up",
+            "s0 --> s1 : pressUp()",
             "| count 2 | NoDeadlock\\nThe count stays below 2. |"
         )
         assertThat(dir.resolve("charts/Counter.svg").readText()).startsWith("<svg")
@@ -90,8 +91,31 @@ class StatechartsTest {
         assertThat(report).contains(
             "  breaks Small: The count stays below 2.",
             "  breaks NoDeadlock: $NO_SENTENCE",
-            "  3. a user presses Up -> count 2"
+            "  3. pressUp() -> count 2"
         )
+    }
+
+    @Test
+    fun `a model with two charts has one report, and check-statecharts reports each of its broken rules once`(
+        @TempDir dir: Path
+    ) {
+        models(dir)
+        val second =
+            object : ChartView by view {
+                override val model = "Counter"
+                override val title = "Counter of an admin"
+                override val rules = emptyMap<String, String>()
+            }
+        val views = mapOf("Counter" to view, "Admin" to second)
+
+        run(dir, "write-statecharts", views = views)
+        val problems = run(dir, "check-statecharts", views = views)
+
+        assertThat(
+            dir.resolve("charts/Admin.puml").readText()
+        ).contains("title Counter of an admin", "Counter.tla", "The count stays below 2.")
+        assertThat(dir.resolve("work/Counter/report.txt").readText()).contains("Chart Counter: ", "Chart Admin: ")
+        assertThat(placesAndKinds(problems).map { it.second }).containsExactly("broken-rule", "broken-rule")
     }
 
     @Test

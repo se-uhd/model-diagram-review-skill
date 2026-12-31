@@ -211,12 +211,13 @@ private fun classDiagram(
         buildString {
             appendLine("@startuml")
             appendLine("!pragma layout smetana")
+            appendLine("hide circle")
             appendLine("hide methods")
             appendLine("skinparam classAttributeIconSize 0")
             appendLine("title ${title(name, text)}")
             model.drawnClasses().forEach { appendClass(it, classNames) }
             model.enumSigs.forEach { sig ->
-                appendLine("enum ${sig.name} {")
+                appendLine("enum ${sig.name} <<enumeration>> {")
                 model.children(sig.name).forEach { appendLine("  $it") }
                 appendLine("}")
             }
@@ -352,6 +353,6 @@ private class Reference(
                 several -> "1..*"
                 else -> "1"
             }
-        return "$source \"$referrers\" --> \"${uml(field.multiplicity)}\" $target : ${this.field}"
+        return "$source \"$referrers\" --> \"${this.field} ${uml(field.multiplicity)}\" $target"
     }
 }

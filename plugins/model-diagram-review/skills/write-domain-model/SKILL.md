@@ -75,8 +75,9 @@ hand, and tell the user that no check compares the diagram with the model (`stat
 
 ## Read the class diagram
 
-- Each class sig is a class, and each enum sig an enum. A field of a value sig or an enum is an attribute, and a field
-  of a class sig is an association.
+- The diagram uses the notation of UML. Each class sig is a class, and each enum sig an enumeration with the keyword
+  «enumeration». A field of a value sig or an enum is an attribute, and a field of a class sig is an association with
+  the name of the field and its multiplicity at the target end.
 - The multiplicity at the target end follows the field declaration: `one` gives 1, `lone` 0..1, `some` 1..*, and `set`
   *. An Alloy field does not declare the multiplicity of the source end, so two runs of the Alloy Analyzer in its
   default scope derive it. One run checks whether a target object can exist without a source object, and the other
@@ -85,8 +86,8 @@ hand, and tell the user that no check compares the diagram with the model (`stat
 - The legend lists the facts as assumed, and whether each assertion holds or breaks.
 - The diagram leaves out the value rules, which are in the value sigs of the model and in the words of the
   requirements.
-- PlantUML puts a multiplicity on the arrowhead, so the library `model-diagram-review` moves each multiplicity that
-  overlaps an edge, an arrowhead, a class, or another label to the nearest free place.
+- PlantUML puts the label of an association end on the arrowhead, so the library `model-diagram-review` moves each such
+  label that overlaps an edge, an arrowhead, a class, or another label to the nearest free place.
 
 ## Change a domain class
 
