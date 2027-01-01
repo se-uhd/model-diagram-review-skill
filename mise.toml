@@ -3,7 +3,7 @@
 [tools]
 # Each tool is pinned to an exact version, so that every machine and CI build with the same tools.
 java = 'temurin-25.0.5.1+2.0.LTS'
-gradle = '9.9.3'
+gradle = '9.9.4'
 # actionlint and zizmor check the workflows and the Dependabot configuration in .github/ in CI, and actionlint runs
 # shellcheck on each `run:` script. The versions are those of code-slop-skill.
 actionlint = '1.7.12'

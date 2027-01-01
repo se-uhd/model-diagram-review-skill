@@ -5,6 +5,11 @@ described in the README. Every release is also a Git tag.
 
 ## [Unreleased]
 
+### Changed
+
+- The jar is compiled with Kotlin 2.5.0. A repository with a Kotlin build needs Kotlin 2.4 or later to compile against
+  it.
+
 ## [2026-12_rev1] - 2027-01-01
 
 ### Changed

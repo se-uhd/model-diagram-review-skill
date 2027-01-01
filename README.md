@@ -217,8 +217,9 @@ verify its other dependencies may trust every other artifact and check only this
 
 The jar does not contain its dependencies, and the Ivy repository does not give Gradle a list of them (ADR 001). The
 repository must therefore declare PlantUML, the Alloy Analyzer, and the Kotlin standard library itself. A Kotlin build
-already has the standard library, and a Java build must declare `org.jetbrains.kotlin:kotlin-stdlib` with at least the
-version of `kotlin` in `gradle/libs.versions.toml` of the release. The jar runs on Java 25 or later.
+already has the standard library and needs Kotlin 2.4 or later. A Java build must declare
+`org.jetbrains.kotlin:kotlin-stdlib` with at least the version of `kotlin` in `gradle/libs.versions.toml` of the
+release. The jar runs on Java 25 or later.
 
 PlantUML lays out a statechart with ELK, so a repository with statecharts also declares
 `org.eclipse.elk:org.eclipse.elk.alg.layered` and `org.eclipse.xtext:org.eclipse.xtext.xbase.lib` with the versions of
