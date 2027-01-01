@@ -1,9 +1,7 @@
 import dev.detekt.gradle.Detekt
-import org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
-    alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
     alias(libs.plugins.pitest)
     jacoco
@@ -42,24 +40,41 @@ dependencies {
     testRuntimeOnly(libs.xbase.lib)
 }
 
-ktlint {
-    version.set(libs.versions.ktlint.tool)
-}
-
-// The ktlint report names each file by its absolute path, so the cache key includes the checkout path.
-tasks.withType<BaseKtLintCheckTask>().configureEach {
-    inputs.property("checkout", layout.projectDirectory.asFile.absolutePath)
-}
-
-// ktlint and detekt run on the Kotlin compilers that they were built with, not on the Kotlin of the build.
-configurations.matching { it.name.startsWith("ktlint") }.configureEach {
-    val version =
-        libs.versions.ktlint.kotlin
-            .get()
-    resolutionStrategy.eachDependency {
-        if (requested.group == "org.jetbrains.kotlin") useVersion(version)
+// External: https://openjdk.org/jeps/498 JDK 25 warns when ktlint calls sun.misc.Unsafe. ktlint runs as a program,
+// because its Gradle plugin has no setting for Java options: https://github.com/JLLeitschuh/ktlint-gradle/issues/944
+val ktlint = configurations.create("ktlint") { isCanBeConsumed = false }
+dependencies {
+    ktlint(libs.ktlint.cli) {
+        attributes { attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.SHADOWED)) }
     }
 }
+
+fun JavaExec.runKtlint(vararg options: String) {
+    classpath = ktlint
+    mainClass.set("io.github.ktlint.core.Main")
+    jvmArgs("--add-opens=java.base/java.lang=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
+    args("--relative", *options, "src/*/kotlin/**/*.kt", "*.kts")
+    inputs.files(fileTree("src") { include("*/kotlin/**/*.kt", "**/.editorconfig") })
+    inputs.files(fileTree(".") { include("*.kts", ".editorconfig") })
+}
+
+val ktlintCheck =
+    tasks.register<JavaExec>("ktlintCheck") {
+        group = "verification"
+        description = "Fails when a Kotlin file or a Gradle script breaks a rule of ktlint."
+        val report = layout.buildDirectory.file("reports/ktlint.txt")
+        outputs.file(report)
+        mustRunAfter("ktlintFormat")
+        runKtlint("--reporter=plain", "--reporter=plain,output=${report.get().asFile.path}")
+    }
+tasks.check { dependsOn(ktlintCheck) }
+tasks.register<JavaExec>("ktlintFormat") {
+    group = "formatting"
+    description = "Applies the fixes of ktlint to the Kotlin files and the Gradle scripts."
+    runKtlint("--format")
+}
+
+// detekt runs on the Kotlin compiler that it was built with, not on the Kotlin of the build.
 configurations.matching { it.name.startsWith("detekt") }.configureEach {
     val version =
         libs.versions.detekt.kotlin

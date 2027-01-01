@@ -18,10 +18,10 @@ updates:
       github-actions:
         patterns: ["*"]
 
-  # The version catalog gradle/libs.versions.toml. ktlint and detekt run on the Kotlin compilers of `ktlint-kotlin` and
-  # `detekt-kotlin`, which have to be updated by hand together with them. Dependabot does not write
-  # gradle/verification-metadata.xml, so the strict dependency verification of CI fails on its pull request until a
-  # commit adds the checksums of the new versions (AGENTS.md).
+  # The version catalog gradle/libs.versions.toml. detekt runs on the Kotlin compiler of `detekt-kotlin`, which has to be
+  # updated by hand together with it. Dependabot does not write gradle/verification-metadata.xml, so the strict
+  # dependency verification of CI fails on its pull request until a commit adds the checksums of the new versions
+  # (AGENTS.md).
   - package-ecosystem: gradle
     directory: /
     commit-message:
