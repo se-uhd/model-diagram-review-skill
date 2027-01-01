@@ -68,9 +68,8 @@ class ReportTest {
                 ) = TransitionLabel("reset()", "lid\nis open", "count = 0").takeIf { action == "Reset" }
             }
         val charts =
-            listOf("Counter" to view, "Reset" to resets).associate {
-                it.first to
-                    (it.second to buildChart(it.second, graph, emptyList()))
+            listOf("Counter" to view, "Reset" to resets).associate { [name, chartView] ->
+                name to (chartView to buildChart(chartView, graph, emptyList()))
             }
 
         val lines = report("Counter", result, charts).lines()

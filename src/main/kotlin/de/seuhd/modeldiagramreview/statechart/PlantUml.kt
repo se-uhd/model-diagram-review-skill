@@ -25,22 +25,22 @@ fun toPlantUml(
         appendLine("hide empty description")
         appendLine("title ${oneLine(chart.title)}")
         val states =
-            chart.states.withIndex().associate { (index, state) ->
+            chart.states.withIndex().associate { [index, state] ->
                 state.path to
                     Vertex("s$index", index.toDouble())
             }
-        val branches = chart.arrows.groupBy { it.from to it.label.beforeChoice }
+        val branches = chart.arrows.groupBy { (val from, val label) -> from to label.beforeChoice }
         val choices =
             branches
                 .filterValues { arrows ->
                     arrows.any { it.label.branch != null }
                 }.keys
                 .withIndex()
-                .associate { (index, branch) ->
+                .associate { [index, branch] ->
                     branch to Vertex("c$index", states.getValue(branch.first).rank + CHOICE_RANK)
                 }
         val unbroken =
-            branches.flatMap { (branch, arrows) ->
+            branches.flatMap { [branch, arrows] ->
                 lines(states.getValue(branch.first), choices[branch], arrows, states)
             }
         val labelLines = LabelLines(unbroken.flatMap { it.label }, chart.states.flatMap { it.path })
@@ -105,8 +105,13 @@ private fun lines(
     arrows: List<Arrow>,
     states: Map<List<String>, Vertex>
 ): List<Line> {
-    if (choice == null) return arrows.map { Line(source, states.getValue(it.to), it.label.beforeChoice.map(::text)) }
-    val branches = arrows.map { Line(choice, states.getValue(it.to), listOf(text("[${it.label.branch}]"))) }
+    if (choice == null) {
+        return arrows.map { (val to, val label) ->
+            Line(source, states.getValue(to), label.beforeChoice.map(::text))
+        }
+    }
+    val branches =
+        arrows.map { (val to, val label) -> Line(choice, states.getValue(to), listOf(text("[${label.branch}]"))) }
     return branches +
         Line(
             source,
@@ -127,7 +132,7 @@ private fun loopHeights(arrows: List<Line>): Map<String, Int> =
         .filter { it.from == it.to }
         .groupBy { it.from.id }
         .filterValues { it.size > 1 }
-        .mapValues { (_, loops) ->
+        .mapValues { [_, loops] ->
             ceil(loops.maxOf { it.label.size } * (2 * loops.size + 1) / GAPS_OF_SECOND_LOOP).toInt()
         }
 
@@ -185,7 +190,7 @@ private fun StringBuilder.writeLegend(
     if (marked.isEmpty()) return
     appendLine("legend right")
     appendLine("|= State |= Breaks the rule |")
-    for ((path, mark, broken) in marked) {
+    for ((val path, val mark, val broken = rules) in marked) {
         val sentences = broken.joinToString("\\n") { cell(rules[it] ?: it) }
         val prefix = if (mark == Mark.MAY_BREAK) "in some cases: " else ""
         appendLine("| ${cell(path.joinToString(" / "))} | $prefix$sentences |")

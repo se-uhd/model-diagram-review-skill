@@ -46,7 +46,7 @@ class ChartLayoutTest {
 
     @Test
     fun `isSameChart accepts another order of the arrows and no other difference`() {
-        val (start, press, release) = source.lines().subList(6, 9)
+        val [start, press, release] = source.lines().subList(6, 9)
 
         assertThat(isSameChart(withOrder(release, start, press), source)).isTrue()
         assertThat(isSameChart(withOrder(release, start), source)).isFalse()
@@ -62,10 +62,10 @@ class ChartLayoutTest {
         val before = arrowheads(renderSvg(loop))
         val after = arrowheads(drawChart(loop))
 
-        val turned = before.zip(after).filter { it.first != it.second }
+        val turned = before.zip(after).filter { [old, new] -> old != new }
         assertThat(before).hasSize(4)
         assertThat(turned).hasSize(1)
-        val (old, new) = turned.single()
+        val [old, new] = turned.single()
         assertThat(new.first()).isEqualTo(old.first()).isEqualTo(new.last())
         assertThat(
             old
@@ -92,6 +92,6 @@ class ChartLayoutTest {
                     .split(",")
                     .map { it.toDouble() }
                     .chunked(2)
-                    .map { (x, y) -> Point2D.Double(x, y) }
+                    .map { [x, y] -> Point2D.Double(x, y) }
             }.toList()
 }

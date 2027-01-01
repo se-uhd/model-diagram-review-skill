@@ -30,12 +30,12 @@ internal fun arrangeArrows(source: String): String {
  */
 internal fun drawChart(source: String): String =
     renderSvg(source).replace(END_OF_ARROW) { match ->
-        val (start, y1, y2, head) = match.destructured
+        val [start, y1, y2, head] = match.destructured
         val points = head.split(",").map { it.toDouble() }.chunked(2)
-        val (tipX, tipY) = points.first()
+        val [tipX, tipY] = points.first()
         // In the layout of ELK, every other arrow ends with a vertical line.
         if (y1 == y2) {
-            start + points.joinToString(",") { (x, y) -> "${tipX + (y - tipY)},${tipY + (x - tipX)}" }
+            start + points.joinToString(",") { [x, y] -> "${tipX + (y - tipY)},${tipY + (x - tipX)}" }
         } else {
             match.value
         }

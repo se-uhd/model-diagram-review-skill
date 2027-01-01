@@ -62,7 +62,7 @@ object EndLabelPlacement {
         val labels = labels(svg).map { it.box }
         val obstacles = segments(svg)
         val boxes = rects(svg)
-        return labels.withIndex().any { (i, box) ->
+        return labels.withIndex().any { [i, box] ->
             collides(box, obstacles, boxes + labels.filterIndexed { j, _ -> j != i })
         }
     }
@@ -110,7 +110,7 @@ object EndLabelPlacement {
                 val values = attribute.findAll(element.value).associate { it.groupValues[1] to it.groupValues[2] }
                 val numbers = listOf("x", "y", "width", "height").mapNotNull { values[it]?.toDoubleOrNull() }
                 numbers.takeIf { it.size == RECT_VALUES }?.let {
-                    val (x, y, width) = it
+                    val [x, y, width] = it
                     Box(x, y, x + width, y + it.last())
                 }
             }.toList()
@@ -136,7 +136,7 @@ object EndLabelPlacement {
                 .toList()
         var start = points.first()
         val sampled = mutableListOf(start)
-        points.drop(1).chunked(BEZIER_POINTS).filter { it.size == BEZIER_POINTS }.forEach { (c1, c2, end) ->
+        points.drop(1).chunked(BEZIER_POINTS).filter { it.size == BEZIER_POINTS }.forEach { [c1, c2, end] ->
             for (sample in 1..CURVE_SAMPLES) sampled += bezier(start, c1, c2, end, sample.toDouble() / CURVE_SAMPLES)
             start = end
         }
@@ -201,7 +201,7 @@ object EndLabelPlacement {
         fun intersects(segment: Segment): Boolean {
             if (contains(segment.a) || contains(segment.b)) return true
             val corners = listOf(left to top, right to top, right to bottom, left to bottom)
-            return (corners + corners.first()).zipWithNext().any { (c, d) -> crosses(segment.a, segment.b, c, d) }
+            return (corners + corners.first()).zipWithNext().any { [c, d] -> crosses(segment.a, segment.b, c, d) }
         }
 
         private fun crosses(

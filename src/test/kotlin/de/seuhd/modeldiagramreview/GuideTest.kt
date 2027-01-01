@@ -13,7 +13,7 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
 /**
- * Compiles the Kotlin examples in docs/models/jvm.md against the library. The examples in one section share a package,
+ * Compiles the Kotlin examples in docs/jvm.md against the library. The examples in one section share a package,
  * and the resource `guide/<section>.kt` declares the application code that they use.
  */
 class GuideTest {
@@ -24,7 +24,7 @@ class GuideTest {
         val sections = kotlinExamples(Path.of(System.getProperty("guide")).readText())
         val sources = dir.resolve("src").createDirectories()
         val files =
-            sections.flatMap { (section, examples) ->
+            sections.flatMap { [section, examples] ->
                 val header = "package $PACKAGE.$section\n\n${IMPORTS.joinToString("\n") { "import $it" }}\n\n"
                 val app = javaClass.getResource("/guide/$section.kt")?.readText()
                 examples.mapIndexed { index, example ->

@@ -71,7 +71,7 @@ fun writeDiagrams(
     files: Map<Path, String>
 ) {
     directory.createDirectories()
-    files.forEach { (file, content) -> file.writeText(content) }
+    files.forEach { [file, content] -> file.writeText(content) }
 }
 
 /**
@@ -81,7 +81,7 @@ fun writeDiagrams(
  * @param files the content of each diagram, by its path
  */
 fun findOutdatedDiagrams(files: Map<Path, String>): List<Path> =
-    files.filterNot { (file, content) -> isCurrent(file, content) }.keys.toList()
+    files.filterNot { [file, content] -> isCurrent(file, content) }.keys.toList()
 
 /**
  * Returns each `.puml` or `.svg` file in [directory] that is not in [diagrams], such as the chart of a deleted model.

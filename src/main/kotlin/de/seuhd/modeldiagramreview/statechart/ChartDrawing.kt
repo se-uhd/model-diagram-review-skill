@@ -45,12 +45,12 @@ internal class ChartDrawing(
         val lines = mutableListOf<Line2D>()
         // PlantUML writes the lines of an arrow, then its arrowhead, and then the lines of its label.
         for (element in svg.split("<").map { "<$it" }) {
-            numbers(ARROW_LINE, element)?.let { (x1, y1, x2, y2) -> lines += Line2D.Double(x1, y1, x2, y2) }
-            numbers(ARROWHEAD, element)?.let { (x, y) ->
+            numbers(ARROW_LINE, element)?.let { [x1, y1, x2, y2] -> lines += Line2D.Double(x1, y1, x2, y2) }
+            numbers(ARROWHEAD, element)?.let { [x, y] ->
                 arrows += DrawnArrow(Point2D.Double(x, y), lines.toList())
                 lines.clear()
             }
-            numbers(TEXT, element)?.let { (x, y, size, width) ->
+            numbers(TEXT, element)?.let { [x, y, size, width] ->
                 texts += Rectangle2D.Double(x, y - size, width, size)
                 if (size == LABEL_FONT_SIZE) arrows.lastOrNull()?.label?.add(texts.last())
             }
@@ -72,7 +72,7 @@ internal class ChartDrawing(
         arrows.sumOf { arrow -> arrow.lines.sumOf { it.p1.distance(it.p2) } } + numbers(SIZE, svg).orEmpty().sum()
 
     private fun countPairs(meet: (Line2D, Line2D) -> Boolean) =
-        arrows.withIndex().sumOf { (index, arrow) ->
+        arrows.withIndex().sumOf { [index, arrow] ->
             arrows.drop(index + 1).sumOf { other -> arrow.lines.sumOf { a -> other.lines.count { b -> meet(a, b) } } }
         }
 

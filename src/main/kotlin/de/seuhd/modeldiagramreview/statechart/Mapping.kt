@@ -70,7 +70,7 @@ fun <A : Annotation> annotatedActions(
                 names.map { it to "${type.simpleName}.${signature(method)}" }
             }
         }.groupBy({ it.first }, { it.second })
-        .mapValues { (_, functions) -> functions.toSortedSet() }
+        .mapValues { [_, functions] -> functions.toSortedSet() }
 
 private val OBJECT_FUNCTIONS =
     Any::class.java.methods

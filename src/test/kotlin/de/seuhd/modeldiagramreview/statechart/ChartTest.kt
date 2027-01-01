@@ -148,7 +148,7 @@ class ChartTest {
         val chart =
             buildChart(labeled { TransitionLabel("press()", guard = "next count = $it") }, branching, emptyList())
 
-        assertThat(chart.arrows.map { it.to to it.label.toString() }).containsExactly(
+        assertThat(chart.arrows.map { (val to, val label) -> Pair(to, label.toString()) }).containsExactly(
             path(1) to "press() [next count = 1]",
             path(2) to "press() [next count = 2]"
         )
@@ -197,11 +197,11 @@ class ChartTest {
         val some = buildChart(coarse, graph, listOf(small)).states
         val all = buildChart(coarse, graph, listOf(tiny, small)).states
 
-        assertThat(some.map { Triple(it.path, it.mark, it.rules) }).containsExactly(
+        assertThat(some.map { (path, mark, rules) -> Triple(path, mark, rules) }).containsExactly(
             Triple(listOf("Zero"), Mark.NONE, emptySet()),
             Triple(listOf("Positive"), Mark.MAY_BREAK, setOf("Small"))
         )
-        assertThat(all.map { it.mark to it.rules.toList() }).containsExactly(
+        assertThat(all.map { (val mark, val rules) -> mark to rules.toList() }).containsExactly(
             Mark.NONE to emptyList(),
             Mark.BREAKS to listOf("Small", "Tiny")
         )

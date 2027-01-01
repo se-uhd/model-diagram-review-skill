@@ -21,7 +21,7 @@ fun report(
         val views = charts.values.map { it.first }
         val runs = result.rules.size + 1
         appendLine("Model $name: ${graph.states.size} states and ${graph.steps.size} steps, $runs runs of TLC.")
-        for ((chartName, entry) in charts) {
+        for ([chartName, entry] in charts) {
             val chart = entry.second
             appendLine("Chart $chartName: ${chart.states.size} states and ${chart.arrows.size} transitions.")
             writeHidden("lead to another state", chart.hiddenChanges)
@@ -37,16 +37,16 @@ fun report(
         for (rule in result.broken) {
             appendLine()
             appendLine("Shortest path to a state that breaks ${rule.name}:")
-            rule.shortestPath.forEachIndexed { index, step ->
+            rule.shortestPath.forEachIndexed { index, (action, state) ->
                 val before = rule.shortestPath.getOrNull(index - 1)?.state
                 val label =
                     before?.let {
                         views.firstNotNullOfOrNull { view ->
-                            view.step(step.action.orEmpty(), it, step.state)
+                            view.step(action.orEmpty(), it, state)
                         }
                     }
-                val arrow = before?.let { "${label ?: step.action} -> " }
-                appendLine("  ${index + 1}. ${arrow.orEmpty()}${views.first().state(step.state).joinToString(" / ")}")
+                val arrow = before?.let { "${label ?: action} -> " }
+                appendLine("  ${index + 1}. ${arrow.orEmpty()}${views.first().state(state).joinToString(" / ")}")
             }
         }
     }

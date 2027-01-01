@@ -31,15 +31,15 @@ fun parseDot(dot: String): StateGraph {
         val edge = EDGE.find(line)
         val node = NODE.find(line)
         if (edge != null) {
-            val (from, to, action) = edge.destructured
+            val [from, to, action] = edge.destructured
             steps += Step(from, to, action)
         } else if (node != null) {
-            val (id, label, filled) = node.destructured
+            val [id, label, filled] = node.destructured
             states[id] = parseModelState(unescapeDot(label))
             if (filled.isNotEmpty()) initial += id
         }
     }
-    require(steps.all { it.from in states && it.to in states }) {
+    require(steps.all { (from, to) -> from in states && to in states }) {
         "The DOT file has a step to or from a state that it does not list."
     }
     return StateGraph(states, initial, steps.distinct())

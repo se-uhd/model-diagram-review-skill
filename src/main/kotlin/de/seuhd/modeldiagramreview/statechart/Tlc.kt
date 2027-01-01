@@ -153,7 +153,7 @@ fun parseViolations(output: String): List<BrokenRule> {
         val initial = INITIAL_VIOLATION.find(lines[i])
         i++
         if (violation != null) {
-            val (path, next) = readPath(lines, i)
+            val [path, next] = readPath(lines, i)
             paths += violation.groupValues[1] to path
             i = next
         } else if (initial != null) {
@@ -162,7 +162,7 @@ fun parseViolations(output: String): List<BrokenRule> {
             i += body.size
         }
     }
-    return paths.groupBy({ it.first }, { it.second }).map { (rule, rulePaths) ->
+    return paths.groupBy({ it.first }, { it.second }).map { [rule, rulePaths] ->
         BrokenRule(rule, rulePaths.mapNotNull { it.lastOrNull()?.state }.toSet(), rulePaths.minBy { it.size })
     }
 }

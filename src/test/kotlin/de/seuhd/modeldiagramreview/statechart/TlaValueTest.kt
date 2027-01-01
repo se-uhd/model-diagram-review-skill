@@ -45,7 +45,7 @@ class TlaValueTest {
 
         assertThat(record.fields.keys).containsExactly("paid", "amount")
         assertThat(record.fields.getValue("paid").bool).isTrue()
-        assertThat(function.pairs.map { (key, value) -> "${(key as TlaValue.NameValue).text}=${value.int}" })
+        assertThat(function.pairs.map { [key, value] -> "${(key as TlaValue.NameValue).text}=${value.int}" })
             .containsExactly("alice=2", "bob_2=0")
     }
 

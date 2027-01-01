@@ -170,7 +170,8 @@ class ParserTest {
         val rule = parseViolations(output).single()
 
         assertThat(rule.name).isEqualTo("Small")
-        assertThat(rule.shortestPath.map { it.action to it.state["x"].int }).containsExactly(null to 0L, "Up" to 1L)
+        assertThat(rule.shortestPath.map { (action, state) -> action to state["x"].int })
+            .containsExactly(null to 0L, "Up" to 1L)
         assertThat(rule.states.map { it["x"].int }).containsExactly(1L)
     }
 
@@ -181,7 +182,7 @@ class ParserTest {
 
         val rules = parseViolations("$second\n$first")
 
-        val (withoutPath, initial) = rules
+        val [withoutPath, initial] = rules
         assertThat(rules.map { it.name }).containsExactly("Second", "First")
         assertThat(withoutPath.states).isEmpty()
         assertThat(withoutPath.shortestPath).isEmpty()
@@ -246,8 +247,7 @@ class ParserTest {
 
         assertThat(rule.name).isEqualTo("NoDeadlock")
         assertThat(rule.states).containsExactly(state(3))
-        assertThat(rule.shortestPath.map { it.action to it.state })
-            .containsExactly(null to state(4), "Fall" to state(3))
+        assertThat(rule.shortestPath).containsExactly(TraceStep(null, state(4)), TraceStep("Fall", state(3)))
     }
 
     @Test
@@ -287,7 +287,7 @@ class ParserTest {
         val steps = (1 until length).map { Step("${it - 1}", "$it", "Up") }
         val graph = StateGraph(states, setOf("0"), steps)
 
-        val (rule, work) = withCpuTime { deadlock(graph) }
+        val [rule, work] = withCpuTime { deadlock(graph) }
 
         assertThat(rule?.shortestPath).hasSize(length)
         assertThat(work).isLessThan(Duration.ofSeconds(DEADLOCK_SECONDS))

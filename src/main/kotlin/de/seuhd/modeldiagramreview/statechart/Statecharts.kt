@@ -79,13 +79,13 @@ fun runStatechartCommand(
     tlc: () -> Tlc
 ): List<String> {
     val arguments = Arguments.parse(args, POSITIONAL, COMMANDS, USAGE)
-    val (models, charts, work) = arguments.positional.map { Path.of(it) }
+    val [models, charts, work] = arguments.positional.map { Path.of(it) }
     val settings = Settings(arguments.command == WRITE, models, charts, work, arguments.writeInstruction(WRITE))
     val runner = tlc()
     val problems =
         views.entries
             .groupBy({ it.value.model ?: it.key }, { it.toPair() })
-            .mapNotNull { (model, entries) -> process(model, entries.toMap(), settings, runner) }
+            .mapNotNull { [model, entries] -> process(model, entries.toMap(), settings, runner) }
     if (settings.write) return emptyList()
     val known = views.keys.flatMap { listOf(charts.resolve("$it.puml"), charts.resolve("$it.svg")) }
     val withoutView =
@@ -117,14 +117,14 @@ private fun process(
     val model = settings.models.resolve("$name.tla")
     val config = settings.models.resolve("$name.cfg")
     val result = tlc.check(model, config, work)
-    val charts = views.mapValues { (_, view) -> view to buildChart(view, result.graph, result.broken) }
+    val charts = views.mapValues { [_, view] -> view to buildChart(view, result.graph, result.broken) }
     val reportFile = work.resolve("report.txt")
     reportFile.writeText(report(name, result, charts))
     println(reportFile.readText())
     val sentences = buildMap { views.values.forEach { view -> view.rules.forEach(::putIfAbsent) } }
     val files =
         charts
-            .flatMap { (chartName, entry) ->
+            .flatMap { [chartName, entry] ->
                 val file = settings.charts.resolve("$chartName.puml")
                 val source = drawnSource(file, toPlantUml(entry.second, sentences, name))
                 listOf(

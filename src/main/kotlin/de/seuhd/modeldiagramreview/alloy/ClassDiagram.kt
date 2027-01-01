@@ -79,7 +79,7 @@ fun main(args: Array<String>) {
  */
 fun runClassDiagramCommand(args: Array<String>): List<String> {
     val arguments = Arguments.parse(args, POSITIONAL, COMMANDS, USAGE)
-    val (models, diagrams) = arguments.positional.map { Path.of(it) }
+    val [models, diagrams] = arguments.positional.map { Path.of(it) }
     val valueSigs = arguments.option(VALUE_SIGS, AlloyModel.VALUE_SIGS.joinToString(","))
     val options =
         ClassDiagramOptions(
@@ -113,7 +113,7 @@ private fun writeOrCheck(
 ): List<String> {
     val files =
         results
-            .flatMap { (name, result) ->
+            .flatMap { [name, result] ->
                 listOf(
                     diagrams.resolve("$name.puml") to result.source,
                     diagrams.resolve("$name.svg") to EndLabelPlacement.place(renderSvg(result.source))
@@ -128,7 +128,7 @@ private fun writeOrCheck(
             files
         ).map { formatRow(OUTDATED_CLASS_DIAGRAM, "The class diagram differs from its model.", it) }
     val broken =
-        results.flatMap { (name, result) ->
+        results.flatMap { [name, result] ->
             result.brokenAsserts.map {
                 formatRow(
                     COUNTEREXAMPLE,
@@ -287,7 +287,7 @@ private fun StringBuilder.appendRules(
     appendLine("legend right")
     appendLine("|= Rule |= Kind |= Result |")
     facts.forEach { appendLine("| $it | fact | assumed |") }
-    checks.forEach { (check, counterexample) ->
+    checks.forEach { [check, counterexample] ->
         appendLine("| ${check.label} | assert | ${if (counterexample) "breaks" else "holds"} |")
     }
     appendLine("endlegend")
@@ -330,7 +330,7 @@ private class Reference(
 
     fun commands(): String {
         val t = variables.target
-        val (s, s1, s2) = listOf(variables.source, variables.first, variables.second)
+        val [s, s1, s2] = listOf(variables.source, variables.first, variables.second)
         val none = "some $t: $target | no $s: $source | $t in $s.$field"
         val several = "some $t: $target | some disj $s1, $s2: $source | $t in $s1.$field and $t in $s2.$field"
         return "\nrun ${label}_none { $none }\n" +

@@ -33,23 +33,24 @@ fun buildChart(
     graph: StateGraph,
     broken: List<BrokenRule>
 ): Chart {
-    val pathOf = graph.states.mapValues { (_, state) -> view.state(state) }
+    val pathOf = graph.states.mapValues { [_, state] -> view.state(state) }
     val unordered = linkedSetOf<Arrow>()
     val hidden = sortedSetOf<String>()
     val hiddenChanges = sortedSetOf<String>()
-    for ((source, target, action) in graph.steps) {
-        val label = view.step(action, graph.states.getValue(source), graph.states.getValue(target))
-        val from = pathOf.getValue(source)
-        val to = pathOf.getValue(target)
+    for ((from, to, action) in graph.steps) {
+        val label = view.step(action, graph.states.getValue(from), graph.states.getValue(to))
+        val source = pathOf.getValue(from)
+        val target = pathOf.getValue(to)
         when {
-            label != null -> unordered += Arrow(from, to, label)
-            from == to -> hidden += action
+            label != null -> unordered += Arrow(source, target, label)
+            source == target -> hidden += action
             else -> hiddenChanges += action
         }
     }
     requireGuards(unordered)
     val initial = graph.initial.map { pathOf.getValue(it) }.distinct()
-    val order = searchOrder(initial, unordered.map { it.from to it.to }.distinct(), pathOf.values.distinct())
+    val edges = unordered.map { (from, to) -> Pair(from, to) }.distinct()
+    val order = searchOrder(initial, edges, pathOf.values.distinct())
     val arrows =
         unordered.sortedWith(compareBy({ order.indexOf(it.from) }, { order.indexOf(it.to) }, { it.label.toString() }))
     return Chart(
@@ -63,11 +64,12 @@ fun buildChart(
 }
 
 private fun requireGuards(arrows: Collection<Arrow>) {
-    for ((source, transitions) in arrows.groupBy { it.from to it.label.trigger }) {
+    for ([source, transitions] in arrows.groupBy { (val from, val label) -> from to label.trigger }) {
         val branches = transitions.groupBy({ it.label.guard }, { it.label.branch })
         require(areDistinct(branches.keys.toList()) && branches.values.all(::areDistinct)) {
+            val targets = transitions.joinToString { (val to, val label) -> "$label to $to" }
             "The trigger ${source.second} leads from the state ${source.first} to several states, which requires a " +
-                "different guard or branch for each: ${transitions.joinToString { "${it.label} to ${it.to}" }}."
+                "different guard or branch for each: $targets."
         }
     }
 }
@@ -102,7 +104,7 @@ private fun searchOrder(
     var next = 0
     while (next < order.size) {
         val current = order[next++]
-        edges.filter { it.first == current && it.second !in order }.forEach { order += it.second }
+        edges.filter { [from, to] -> from == current && to !in order }.forEach { order += it.second }
     }
     return order + all.filter { it !in order }.sortedBy { it.joinToString("/") }
 }

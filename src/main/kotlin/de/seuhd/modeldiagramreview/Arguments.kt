@@ -59,7 +59,7 @@ class Arguments(
             usage: String
         ): Arguments {
             val known = commands[args.firstOrNull()] ?: throw UsageException(USAGE_ERROR, "Usage: $usage")
-            val (flags, values) = args.drop(1).partition { it.startsWith("--") }
+            val [flags, values] = args.drop(1).partition { it.startsWith("--") }
             val options = flags.associate { flag -> option(flag, known, usage) }
             if (values.size != positional) throw UsageException(USAGE_ERROR, "Usage: $usage")
             return Arguments(args[0], values, options)
