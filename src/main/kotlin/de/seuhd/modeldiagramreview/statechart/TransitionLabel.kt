@@ -13,8 +13,9 @@ data class TransitionLabel(
     val guard: String? = null,
     val branch: String? = null
 ) {
-    internal val beforeChoice: String get() = if (guard == null) trigger else "$trigger [$guard]"
+    internal val beforeChoice: List<String> get() = listOfNotNull(trigger, guard?.let { "[$it]" })
 
-    /** Returns the label as the report shows it, with the branch last. */
-    override fun toString(): String = if (branch == null) beforeChoice else "$beforeChoice [$branch]"
+    /** Returns the label as the report shows it, on one line and with the branch last. */
+    override fun toString(): String =
+        (beforeChoice + listOfNotNull(branch?.let { "[$it]" })).joinToString(" ") { oneLine(it) }
 }

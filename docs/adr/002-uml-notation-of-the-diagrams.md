@@ -44,9 +44,21 @@ place for each label next to its arrow, while Smetana puts every label to the ri
   kinds apart, as `guard` and `branch`. The library refuses a trigger that leads to several states with missing or equal
   guards.
 * A chart shows each state once. A model with two actors has two charts.
-* The library writes the arrows that point up before those that point down, and each group from the last state to the
-  first. In the charts of Coffee Kitty, ELK then puts the arrow that points down on the left of each pair and its label
-  left of it.
+* ELK places the arrows by their order in the source, and PlantUML gives no access to the spacing of ELK. Finding the
+  layout with the fewest crossings is NP-hard, so the library does not look for the best order. It draws 500 random
+  orders and keeps the drawing that is the easiest to read. The criteria are, in this order, arrows through texts,
+  arrows that overlap, labels on the wrong side of their arrow, crossings, bends, and the size of the chart. A label
+  belongs on the left of an arrow that points down and on the right of one that points up. In nine charts of four
+  domains, a search with 3,000 orders and five random seeds found only smaller charts after the first 255 orders, and
+  nothing better by the other criteria.
+* The best order depends on the fonts of the platform. The commands therefore keep the order of a committed chart when
+  the chart has no other difference from its model.
+* A line of a label is at most as wide as the longest state name or, if that is more, as the widest line that remains
+  when each label of the chart breaks into two lines. The width therefore comes from the chart, and a view places no
+  line breaks.
+* ELK puts the transitions from a state to itself on the left of the state, one inside the other. A state with several
+  of them is high enough that none of them runs through the label of another. PlantUML draws their arrowheads along the
+  border of the state, so the library turns these arrowheads to the state in the SVG.
 * A class diagram keeps Smetana, because ELK draws the labels of association ends across neighboring arrows. The library
   moves these labels in the SVG, as before.
 * A repository declares ELK itself, as ADR 001 requires for every dependency. The POM of ELK does not name the library

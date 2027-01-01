@@ -11,6 +11,7 @@ import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
+import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
@@ -140,6 +141,32 @@ class StatechartsTest {
         assertThat(problems[1]).contains(":doc:charts")
         assertThat(problems[2]).contains("Small", "$report")
         assertThat(problems[3]).contains("NoDeadlock", "$report")
+    }
+
+    @Test
+    fun `both commands keep the order of the arrows in a committed chart, which another platform can choose`(
+        @TempDir dir: Path
+    ) {
+        models(dir)
+        run(dir, "write-statecharts")
+        val chart = dir.resolve("charts/Counter.puml")
+        val reversed =
+            chart
+                .readLines()
+                .filter { "-->" in it }
+                .reversed()
+                .iterator()
+        val otherOrder = chart.readLines().joinToString("") { (if ("-->" in it) reversed.next() else it) + "\n" }
+        chart.writeText(otherOrder)
+
+        val stale = run(dir, "check-statecharts")
+        run(dir, "write-statecharts")
+        val current = run(dir, "check-statecharts")
+
+        assertThat(placesAndKinds(stale)).contains("${dir.resolve("charts/Counter.svg")}" to "outdated-chart")
+        assertThat(placesAndKinds(stale).map { it.first }).doesNotContain("$chart")
+        assertThat(chart.readText()).isEqualTo(otherOrder)
+        assertThat(placesAndKinds(current).map { it.second }).containsExactly("broken-rule", "broken-rule")
     }
 
     @Test

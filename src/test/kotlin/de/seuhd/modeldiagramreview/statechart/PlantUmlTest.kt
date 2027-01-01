@@ -42,7 +42,7 @@ class PlantUmlTest {
 
     @Test
     fun `a trigger with several branches leads to one choice in the composite state of its source`() {
-        val off = state("off")
+        val off = state("light is off")
         val dim = state("on", "dim")
         val bright = state("on", "bright")
         val arrows =
@@ -62,19 +62,19 @@ class PlantUmlTest {
         assertThat(lines.filter { "<<choice>>" in it }).hasSize(1)
         assertThat(lines).containsSequence(
             "[*] --> s0",
+            "s0 --> s1 : press()",
             "c0 -up-> s0 : [level = 0]",
             "c0 -up-> s1 : [level < 5]",
-            "s2 --> s2 : blink()",
             "c0 --> s2 : [else]",
             "s1 --> c0 : turn()",
-            "s0 --> s1 : press()"
+            "s2 --> s2 : blink()"
         )
     }
 
     @Test
     fun `a trigger with one branch leads to a choice as well, because a branch holds after the trigger`() {
-        val off = state("off")
-        val on = state("on")
+        val off = state("light is off")
+        val on = state("light is on")
 
         val lines = lines(chart(listOf(off, on), listOf(arrow(on, off, "turn()", "level = 0"))))
 
@@ -82,25 +82,63 @@ class PlantUmlTest {
     }
 
     @Test
-    fun `a guard stands in the label of its transition, and before a choice in the label of its trigger`() {
-        val off = state("off")
-        val on = state("on")
+    fun `a guard stands below the trigger of its transition, also before a choice`() {
+        val off = state("light is off")
+        val on = state("light is on")
         val arrows =
             listOf(
-                arrow(off, on, "press()", guard = "door is open"),
-                arrow(on, off, "turn()", "level = 0", guard = "door is open"),
-                arrow(on, on, "turn()", "else", guard = "door is open")
+                arrow(off, on, "press()", guard = "plugged in"),
+                arrow(on, off, "turn()", "level = 0", guard = "plugged in"),
+                arrow(on, on, "turn()", "else", guard = "plugged in")
             )
 
         val lines = lines(chart(listOf(off, on), arrows))
 
         assertThat(lines).contains(
-            "s0 --> s1 : press() [door is open]",
-            "s1 --> c0 : turn() [door is open]",
+            "s0 --> s1 : press()\\n[plugged in]",
+            "s1 --> c0 : turn()\\n[plugged in]",
             "c0 -up-> s0 : [level = 0]",
             "c0 -up-> s1 : [else]"
         )
         assertThat(lines.filter { "<<choice>>" in it }).hasSize(1)
+    }
+
+    @Test
+    fun `a text that is longer than each state name and wider than half of the longest text breaks into two lines`() {
+        val off = state("light is off")
+        val arrow = arrow(off, off, "when bulb is broken", guard = "light is on a timer and plugged in")
+
+        assertThat(lines(chart(listOf(off), listOf(arrow))))
+            .contains("s0 --> s0 : when bulb is broken\\n[light is on a timer\\nand plugged in]")
+    }
+
+    @Test
+    fun `a state with several loops is so high that no loop runs through the label of another`() {
+        val on = state("light is switched on")
+        val dim = arrow(on, on, "dim the light by one level", guard = "level of the light is above 1")
+        val off = arrow(on, on, "wait()")
+
+        val one = toPlantUml(chart(listOf(on), listOf(dim)), emptyMap(), "Lamp")
+        val two = toPlantUml(chart(listOf(on), listOf(dim, off)), emptyMap(), "Lamp")
+        val three = toPlantUml(chart(listOf(on), listOf(dim, off, off)), emptyMap(), "Lamp")
+
+        assertThat(one.lines()).contains("state \"light is switched on\" as s0")
+        assertThat(two.lines()).contains("state \"\\n\\n\\nlight is switched on\\n\\n\\n\" as s0")
+        assertThat(listOf(one, two, three).map { ChartDrawing(renderSvg(it)).linesThroughTexts }).containsOnly(0)
+        assertThat(ChartDrawing(renderSvg(two.replace("\\n\\n\\n", ""))).linesThroughTexts).isPositive()
+    }
+
+    @Test
+    fun `a backslash at the end of a line stays apart from the line break, which PlantUML would show as text`() {
+        val disk = state("C:\\")
+        val loop = arrow(disk, disk, "save()", guard = "a > 0 /\\ b > 0")
+
+        val lines = lines(chart(listOf(disk), listOf(loop, loop)))
+
+        assertThat(lines).contains(
+            "state \"\\n\\nC:\\ \\n\\n\" as s0",
+            "s0 --> s0 : save()\\n[a > 0 /\\ \\nb > 0]"
+        )
     }
 
     @Test
@@ -125,32 +163,16 @@ class PlantUmlTest {
     }
 
     @Test
-    fun `of two arrows between two states, the one that points down is on the left`() {
-        val on = state("on")
-        val off = state("off")
-        val arrows = listOf(arrow(off, on, "press()"), arrow(on, off, "release()"))
-
-        val svg = renderSvg(toPlantUml(chart(listOf(off, on), arrows), emptyMap(), "Lamp"))
-
-        assertThat(left(svg, "press()")).isLessThan(left(svg, "release()"))
-    }
-
-    private fun left(
-        svg: String,
-        label: String
-    ) = checkNotNull(Regex("""<text x="([\d.]+)"[^>]*>${Regex.escape(label)}<""").find(svg)).groupValues[1].toDouble()
-
-    @Test
-    fun `toPlantUml replaces the quotes and line breaks that PlantUML would misread, and the bars in the legend`() {
+    fun `toPlantUml replaces quotes, the bars in the legend, and each line break`() {
         val states = listOf(state("say \"hi\"", mark = Mark.BREAKS, rules = setOf("Polite")), state("a|b\nc"))
-        val arrows = listOf(arrow(states[0], states[1], "x \"y\" | z"))
+        val arrows = listOf(arrow(states[0], states[1], "x \"y\"\n|z"))
 
         val lines = lines(chart(states, arrows), mapOf("Polite" to "Say \"please\"\n| thanks"))
 
         assertThat(lines.single { it.startsWith("state \"say") }).startsWith("state \"say 'hi'\" as s0 ")
         assertThat(lines).contains(
             "state \"a|b c\" as s1",
-            "s0 --> s1 : x 'y' | z",
+            "s0 --> s1 : x 'y' |z",
             "| say 'hi' | Say 'please' / thanks |"
         )
     }

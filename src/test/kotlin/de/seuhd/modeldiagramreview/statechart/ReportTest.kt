@@ -65,7 +65,7 @@ class ReportTest {
                     action: String,
                     from: ModelState,
                     to: ModelState
-                ) = TransitionLabel("reset()").takeIf { action == "Reset" }
+                ) = TransitionLabel("reset()", "lid\nis open", "count = 0").takeIf { action == "Reset" }
             }
         val charts =
             listOf("Counter" to view, "Reset" to resets).associate {
@@ -83,7 +83,7 @@ class ReportTest {
             "  Hidden steps that stay in one state: Down, Up",
             "  breaks Small: The count stays small.",
             "  holds  Odd: The count stays odd.",
-            "  2. reset() -> Zero"
+            "  2. reset() [lid is open] [count = 0] -> Zero"
         )
     }
 

@@ -5,7 +5,6 @@ import de.seuhd.modeldiagramreview.appendAdvice
 import de.seuhd.modeldiagramreview.exitCode
 import de.seuhd.modeldiagramreview.findOutdatedDiagrams
 import de.seuhd.modeldiagramreview.formatRow
-import de.seuhd.modeldiagramreview.renderSvg
 import de.seuhd.modeldiagramreview.unknownDiagrams
 import de.seuhd.modeldiagramreview.writeDiagrams
 import java.nio.file.Path
@@ -122,14 +121,15 @@ private fun process(
     val reportFile = work.resolve("report.txt")
     reportFile.writeText(report(name, result, charts))
     println(reportFile.readText())
-    val sentences = views.values.fold(emptyMap<String, String>()) { all, view -> view.rules + all }
+    val sentences = buildMap { views.values.forEach { view -> view.rules.forEach(::putIfAbsent) } }
     val files =
         charts
             .flatMap { (chartName, entry) ->
-                val source = toPlantUml(entry.second, sentences, name)
+                val file = settings.charts.resolve("$chartName.puml")
+                val source = drawnSource(file, toPlantUml(entry.second, sentences, name))
                 listOf(
-                    settings.charts.resolve("$chartName.puml") to source,
-                    settings.charts.resolve("$chartName.svg") to renderSvg(source)
+                    file to source,
+                    settings.charts.resolve("$chartName.svg") to drawChart(source)
                 )
             }.toMap()
     if (settings.write) {
@@ -137,7 +137,7 @@ private fun process(
         return null
     }
     val stale = findOutdatedDiagrams(files)
-    val unchecked = views.values.flatMap { it.rules.keys }.toSet() - result.rules.toSet() - BrokenRule.DEADLOCK
+    val unchecked = sentences.keys.filter { it !in result.rules && it != BrokenRule.DEADLOCK }
     return Problems(
         stale.map { formatRow(OUTDATED_CHART, "The chart differs from the model $name.", it) },
         result.broken.map {
@@ -155,6 +155,14 @@ private fun process(
             )
         }
     )
+}
+
+private fun drawnSource(
+    file: Path,
+    source: String
+): String {
+    val committed = if (file.isRegularFile()) file.readText() else ""
+    return if (isSameChart(committed, source)) committed else arrangeArrows(source)
 }
 
 /** Returns the `java` command of the running JVM, which also runs TLC. */

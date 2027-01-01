@@ -112,6 +112,9 @@ implement `ChartView` of the library `model-diagram-review`.
   request.
 - A guard or a branch must name the thing whose property it tests, such as `most recent payment in refund period` in
   place of `in refund period`.
+- Keep each label short, because long labels widen the chart. Name a limit by its constant in the code. The library
+  breaks long labels into lines and chooses the order of the arrows, so do not edit the layout of a chart. To get a new
+  layout for an unchanged model, delete the two files of the chart and write it again.
 - A step that stays in one chart state becomes a transition from the state to itself. Hide a step that changes nothing
   for the reader, such as a refused request, because UML discards an event without an enabled transition. The report
   lists the hidden steps, and the caption says when a hidden step leads to another state.

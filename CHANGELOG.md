@@ -11,6 +11,8 @@ described in the README. Every release is also a Git tag.
   that leads to several states, and a step that stays in one state is a transition to itself.
 - `ChartView.step` returns a `TransitionLabel` in place of a sentence. It has a trigger, a guard that UML tests before
   the transition, and a branch that UML tests after the trigger.
+- The library arranges a statechart. It draws a guard below the trigger, breaks long labels into two lines, and keeps
+  the easiest drawing to read of 500 orders of the arrows. A committed chart keeps its order until its model changes.
 - A view must give the steps of one trigger that lead to several states different guards or branches, or the command
   fails.
 - The property `model` of `ChartView` lets a model have several charts, such as one for each actor. It replaces
