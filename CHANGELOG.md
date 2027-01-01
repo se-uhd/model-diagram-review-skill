@@ -5,6 +5,8 @@ described in the README. Every release is also a Git tag.
 
 ## [Unreleased]
 
+## [2026-12_rev1] - 2027-01-01
+
 ### Changed
 
 - A statechart uses the notation of UML (ADR 002). Its transitions have a trigger and a guard, a choice splits a trigger

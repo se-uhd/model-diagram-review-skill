@@ -161,7 +161,7 @@ A repository declares the library with its version in its version catalog `gradl
 
 ```toml
 [versions]
-model-diagram-review = "2026-12"
+model-diagram-review = "2026-12_rev1"
 
 [libraries]
 model-diagram-review = { module = "de.seuhd.modeldiagramreview:model-diagram-review", version.ref = "model-diagram-review" }
